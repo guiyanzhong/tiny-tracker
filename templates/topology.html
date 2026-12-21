@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block head %}<meta http-equiv="refresh" content="90">{% endblock %}
+{% block content %}
+<h1>tiny-tracker — topology</h1>
+{% include "_nav.html" %}
+<p class="meta">drag to pan, wheel to zoom, double-click to refit. Solid arrows are forward flow;
+dashed red arcs are return paths. Tickets live on their state — click one to open it.</p>
+<div id="topo-wrap" style="position:relative;height:calc(100vh - 170px);min-height:420px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--colbg)">
+<svg id="topoSvg" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;cursor:grab;touch-action:none">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--meta)"/>
+    </marker>
+    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#e11d48"/>
+    </marker>
+  </defs>
+  {% for p in paths %}
+  <path d="{{ p.d }}" fill="none" class="topo-edge{% if p.backward %} topo-back{% endif %}"
+        marker-end="url(#{% if p.backward %}arrb{% else %}arr{% endif %})"/>
+  {% endfor %}
+  {% for n in nodes.values() %}
+  <g class="topo-node{% if n.gate %} topo-gate{% endif %}{% if n.terminal %} topo-term{% endif %}">
+    <rect x="{{ n.x }}" y="{{ n.y }}" width="{{ n.w }}" height="{{ n.h }}" rx="9"/>
+    <text x="{{ n.x + 10 }}" y="{{ n.y + 19 }}" class="topo-label">{{ n.state }}</text>
+    {% if n.led_class %}<circle cx="{{ n.x + n.w - 12 }}" cy="{{ n.y + 15 }}" r="5" class="{{ n.led_class }}"/>{% endif %}
+    {% for t in n.chips %}
+    <a href="/t/{{ t.id }}">
+      <rect x="{{ n.x + 6 }}" y="{{ n.y + 30 + loop.index0 * 17 }}" width="{{ n.w - 12 }}" height="14" rx="4" class="topo-rowbg chip-{{ t.type }}"/>
+      <text x="{{ n.x + 11 }}" y="{{ n.y + 41 + loop.index0 * 17 }}" class="topo-rowtext"><tspan class="topo-tid">{{ t.display_id }}</tspan> {{ t.title[:14] }}{% if t.title|length > 14 %}…{% endif %}</text>
+      <title>{{ t.display_id }} {{ t.title }}</title>
+    </a>
+    {% endfor %}
+  </g>
+  {% endfor %}
+</svg>
+<div style="position:absolute;left:10px;bottom:8px;font-size:11px;color:var(--meta);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px 10px;opacity:.92">
+  <svg width="34" height="8" style="vertical-align:middle"><line x1="0" y1="4" x2="28" y2="4" stroke="var(--meta)" stroke-width="1.6"/><path d="M 28 0 L 34 4 L 28 8 z" fill="var(--meta)"/></svg> forward
+  &nbsp;<svg width="34" height="8" style="vertical-align:middle"><line x1="0" y1="4" x2="28" y2="4" stroke="#e11d48" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M 28 0 L 34 4 L 28 8 z" fill="#e11d48"/></svg> return / rejection
+  &nbsp;·&nbsp; <b>-ing</b> = work in progress &nbsp;·&nbsp; <b>awaiting-*</b> = a human holds the ball <span style="color:#f59e0b">&#9679;</span>
+</div>
+<div style="position:absolute;top:8px;right:8px;display:flex;gap:4px">
+  <button type="button" class="topo-zoom" data-z="in">+</button>
+  <button type="button" class="topo-zoom" data-z="out">−</button>
+  <button type="button" class="topo-zoom" data-z="fit" style="width:auto;padding:0 10px">fit</button>
+</div>
+</div>
+<script>
+(function () {
+  const svg = document.getElementById('topoSvg');
+  const wrap = document.getElementById('topo-wrap');
+  const MAP_W = {{ width }}, MAP_H = {{ height }};
+  const vb = { x: 0, y: 0, w: MAP_W, h: MAP_H };
+  function apply() {
+    const M = 60;
+    vb.x = Math.min(Math.max(vb.x, -M), MAP_W - vb.w + M);
+    vb.y = Math.min(Math.max(vb.y, -M), MAP_H - vb.h + M);
+    svg.setAttribute('viewBox', [vb.x, vb.y, vb.w, vb.h].join(' '));
+  }
+  function aspect() { return wrap.clientWidth / wrap.clientHeight; }
+  function fitAll() {
+    vb.w = MAP_W; vb.h = vb.w / aspect();
+    if (vb.h < MAP_H) { vb.h = MAP_H; vb.w = vb.h * aspect(); }
+    // center: when the viewBox overscans the content, dead band splits
+    // evenly on all sides instead of pooling bottom-right
+    vb.x = (MAP_W - vb.w) / 2;
+    vb.y = (MAP_H - vb.h) / 2;
+    apply();
+  }
+  function initialFrame() {
+    const saved = sessionStorage.getItem('tt-topo-vb');
+    if (saved) {
+      const p = saved.split(',').map(Number);
+      if (p.length === 4 && p.every(Number.isFinite)) {
+        [vb.x, vb.y, vb.w, vb.h] = p;
+        apply();
+        return;
+      }
+    }
+    // serpentine folding makes the whole machine visible at once — that IS
+    // the first-visit frame now; zoom is for reading, not for finding
+    fitAll();
+  }
+  function persist() { sessionStorage.setItem('tt-topo-vb', [vb.x, vb.y, vb.w, vb.h].join(',')); }
+  function zoomAt(cx, cy, factor) {
+    const nw = Math.min(Math.max(vb.w * factor, MAP_W / 8), MAP_W * 1.6);
+    const ratio = nw / vb.w;
+    vb.x = cx - (cx - vb.x) * ratio;
+    vb.y = cy - (cy - vb.y) * ratio;
+    vb.w = nw; vb.h = nw / aspect();
+    apply();
+  }
+  function toMap(e) {
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+  initialFrame();
+  let moved = false, drag = null;
+  svg.addEventListener('pointerdown', e => {
+    drag = { x: e.clientX, y: e.clientY, vx: vb.x, vy: vb.y };
+    moved = false;
+    // NB: no setPointerCapture — capture retargets clicks to the svg itself
+    // and ticket links go dead. Window listeners get the same drag behavior.
+    svg.style.cursor = 'grabbing';
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) { moved = true; userNavigated = true; }
+    const scale = vb.w / wrap.clientWidth;
+    vb.x = drag.vx - dx * scale;
+    vb.y = drag.vy - dy * scale;
+    apply();
+  });
+  window.addEventListener('pointerup', () => { if (!drag) return; drag = null; svg.style.cursor = 'grab'; persist(); });
+  svg.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  svg.addEventListener('wheel', e => {
+    e.preventDefault();
+    const p = toMap(e);
+    userNavigated = true;
+    zoomAt(p.x, p.y, e.deltaY > 0 ? 1.18 : 1 / 1.18);
+    persist();
+  }, { passive: false });
+  svg.addEventListener('dblclick', e => { if (!e.target.closest('a')) { userNavigated = false; fitAll(); persist(); } });
+  let userNavigated = false;
+  window.addEventListener('resize', () => {
+    if (userNavigated) { vb.h = vb.w / aspect(); apply(); }
+    else fitAll();
+  });
+  document.querySelectorAll('.topo-zoom').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.z === 'fit') { userNavigated = false; fitAll(); persist(); return; }
+    userNavigated = true;
+    zoomAt(vb.x + vb.w / 2, vb.y + vb.h / 2, b.dataset.z === 'in' ? 1 / 1.4 : 1.4);
+    persist();
+  }));
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>New ticket</h1>
+{% include "_nav.html" %}
+<div class="card"><form id="newform">
+<label>Type <select name="type"><option>bug</option><option>feature</option><option>task</option></select></label>
+<label>Title <input name="title" required></label>
+<div class="row"><div><label>Reporter <input name="reporter" required value="{{ actor }}"></label></div>
+<div><label>Priority <select name="priority"><option>P0</option><option selected>P1</option><option>P2</option></select></label></div></div>
+<label>System / module <input name="system"></label>
+<label>Environment <input name="environment" placeholder="browser, account role, device…"></label>
+<label>Phenomenon / expectation (verbatim) <textarea name="body" rows="4"></textarea></label>
+<label>Repro steps <textarea name="repro" rows="3"></textarea></label>
+<div id="dropzone" class="dropzone">Paste or drop screenshots here — they upload after the ticket is created.</div>
+<button type="submit">Create</button> <a href="/">cancel</a>
+</form></div>
+<script src="/static/tracker.js"></script>
+<script>
+const staging = { items: [], imagesOnly: true };
+makeDropzone(document.getElementById('dropzone'), staging);
+document.getElementById('newform').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const f = ev.target;
+  const body = Object.fromEntries(['type','title','reporter','priority','system','environment','body','repro'].map(k => [k, f.elements[k].value]));
+  const resp = await fetch('/api/tickets', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+  if (!resp.ok) { alert('create failed: ' + (await resp.json()).error); return; }
+  const { id } = await resp.json();
+  uploadStaged(staging, id, () => { location.href = '/t/' + id; });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>tiny-tracker</h1>
+{% include "_nav.html" %}
+{% for g in groups %}
+<div class="grouping"><h2>{{ g.label }}</h2>
+  {% for t in g.tickets %}
+  <div class="card"><a href="/t/{{ t.id }}"><b>{{ t.display_id }}</b> {{ t.title }}</a>
+   <span class="badge {{ t.type }}">{{ t.type }}</span>
+  <span class="state">{{ t.state }}</span>
+  <div class="meta">{{ t.reporter }} · {{ t.priority }} · {{ t.created_at[:16].replace('T', ' ') }}</div></div>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

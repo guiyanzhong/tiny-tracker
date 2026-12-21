@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>tiny-tracker</h1>
+<div class="card" style="max-width:520px">
+  <p>This hub knows you by your token. Paste it once — this browser remembers it for 90 days.</p>
+  {% if error %}<p style="color:#dc2626"><b>{{ error }}</b></p>{% endif %}
+  <form method="post" action="/enter">
+    <input name="token" type="password" required autofocus placeholder="ttk_…" style="width:100%;padding:8px;font-family:monospace">
+    <div style="margin-top:10px"><button type="submit">Enter</button></div>
+  </form>
+  <p class="meta" style="margin-top:12px">No token? Ask the operator — tokens are minted on the host
+  (<code>python3 tracker.py token-create --actor you</code>), never in the web UI.</p>
+</div>
+{% endblock %}

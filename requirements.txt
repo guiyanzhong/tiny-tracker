@@ -1,0 +1,7 @@
+starlette
+uvicorn
+python-multipart  # HTML form parsing (pure python, small)
+jinja2           # server-side templates (BSD)
+markdown          # timeline comment rendering (BSD, no deps)
+# test-only:
+pytest

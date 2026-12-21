@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+{% if terminal %}
+<div class="card terminal-note">this ticket is <b>{{ t.state }}</b> — terminal state, no further transitions</div>
+{% endif %}
+<h1>{{ t.display_id }} {{ t.title }}</h1>
+<div class="card"><span class="badge {{ t.type }}">{{ t.type }}</span>
+<span class="state">{{ t.state }}</span>
+<div class="meta">reporter {{ t.reporter }} · {{ t.priority }} · {{ t.created_at[:16].replace('T', ' ') }}{% if t.system %} · {{ t.system }}{% endif %}</div>
+{% if binding_chips %}
+<div style="margin-top:6px">
+  {% for c in binding_chips %}
+    {% if c.url %}<a href="{{ c.url }}" target="_blank" class="binding-link">{{ c.key }} ↗</a>
+    {% else %}<span class="meta" style="margin-right:10px">{{ c.key }}=<code>{{ c.value }}</code></span>{% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+{% if t.body %}<h2>Phenomenon / expectation</h2><pre>{{ t.body }}</pre>{% endif %}
+{% if t.repro %}<h2>Repro steps</h2><pre>{{ t.repro }}</pre>{% endif %}
+</div>
+{% if moves %}
+<div class="card"><b>Move</b> as <b>{{ request.state.actor }}</b>:
+{% for m in moves %}
+<form method="post" action="/t/{{ t.id }}/move" style="display:inline"{% if m.terminal %} onsubmit="return confirm('Move to {{ m.state }}? This cannot be undone.')"{% endif %}>
+<input type="hidden" name="to_state" value="{{ m.state }}">
+<button type="submit" class="movebtn{% if m.terminal %} terminal{% endif %}">{{ m.state }}</button></form>
+{% endfor %}
+</div>
+{% endif %}
+<div class="card"><h2>Timeline</h2>
+{% for e in events %}
+<div class="evt"><div class="meta">{{ e.ts[:16].replace('T', ' ') }} · {{ e.actor }} ({{ e.actor_kind }})</div>{{ e.html | safe }}</div>
+{% endfor %}
+</div>
+<div class="card"><h2>Add comment</h2><form method="post" action="/t/{{ t.id }}/comment">
+<label>Comment as <b>{{ request.state.actor }}</b><br><textarea name="text" rows="3" required></textarea></label>
+<button type="submit">Comment</button></form></div>
+<div class="card"><h2>Add attachment</h2>
+<div id="dropzone" class="dropzone">Paste or drop an image here — it attaches immediately as <b>{{ request.state.actor }}</b>.</div></div>
+<script src="/static/tracker.js"></script>
+<script>
+const staging = { items: [], imagesOnly: true };
+const zone = document.getElementById('dropzone');
+makeDropzone(zone, staging);
+let timer = null;
+new MutationObserver(() => {
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    if (staging.items.length === 0) return;
+    await uploadStaged(staging, {{ t.id }}, () => location.reload());
+  }, 800);  // debounce: multi-paste settles before one upload+reload pass
+}).observe(zone, { childList: true, subtree: true });
+</script>
+<p><a href="/">← all tickets</a></p>
+{% endblock %}

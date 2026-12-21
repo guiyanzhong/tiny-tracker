@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block head %}<meta http-equiv="refresh" content="15">{% endblock %}
+{% block content %}
+<h1>tiny-tracker</h1>
+{% include "_nav.html" %}
+<div class="board">
+{% for col in columns %}
+  <div class="col {{ col.classes }}"><h3>{{ col.label }}<span class="n">{{ col.cards|length }}</span></h3>
+  {% if not col.cards %}<div class="empty">—</div>{% endif %}
+  {% for t in col.cards %}
+    <div class="card">{% if t.led_class %}<span class="{{ t.led_class }}" title="{{ t.led_title }}"></span>{% endif %}<a href="/t/{{ t.id }}"><b>{{ t.display_id }}</b> {{ t.title }}</a>
+    <div class="meta"><span class="badge {{ t.type }}">{{ t.type }}</span> {{ t.priority }} · {{ t.reporter }}</div></div>
+  {% endfor %}
+  </div>
+{% endfor %}
+  <div class="col acc-done{% if done %} nonempty{% endif %}"><h3>Done<span class="n">{{ done|length }}</span></h3>
+  {% if not done %}<div class="empty">—</div>{% endif %}
+  {% for t in done %}
+    <div class="card"><a href="/t/{{ t.id }}"><b>{{ t.display_id }}</b> {{ t.title }}</a>
+    <div class="meta"><span class="badge {{ t.type }}">{{ t.type }}</span> closed · {{ t.state_since[:10] }}</div></div>
+  {% endfor %}
+  </div>
+</div>
+{% if hidden %}<p class="meta">{{ hidden }} older closed/cancelled tickets — see <a href="/">list</a></p>{% endif %}
+<script>
+// phones: land on the most informative column — but only until the user takes
+// the wheel. The 15s auto-refresh must never yank them back mid-reading:
+// once they scroll manually, their position is theirs, restored every reload.
+if (window.innerWidth <= 720) {
+  var board = document.querySelector('.board');
+  var saved = sessionStorage.getItem('tt-board-scroll');
+  if (saved !== null) {
+    board.scrollLeft = parseFloat(saved);
+  } else {
+    var target = board.querySelector('.acc-gates.nonempty') || board.querySelector('.col.nonempty');
+    if (target) board.scrollLeft = target.offsetLeft - board.offsetLeft - 6;
+  }
+  board.addEventListener('scroll', () => sessionStorage.setItem('tt-board-scroll', board.scrollLeft), { passive: true });
+}
+</script>
+{% endblock %}

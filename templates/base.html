@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><title>tiny-tracker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>document.documentElement.dataset.theme = localStorage.getItem('tt-theme') || 'light';</script>
+<link rel="stylesheet" href="/static/style.css">
+{% block head %}{% endblock %}
+</head><body>
+<button class="themebtn" title="toggle theme" onclick="var t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.setItem('tt-theme',t);this.textContent=t==='dark'?'☀':'🌙'">🌙</button>
+<script>document.querySelector('.themebtn').textContent = document.documentElement.dataset.theme === 'dark' ? '☀' : '🌙';</script>
+<div class="wrap">
+{% block content %}{% endblock %}
+</div></body></html>

@@ -1,0 +1,29 @@
+# tiny-tracker workflow definition — the state machine as data.
+# Copy to workflow.toml, edit, point TRACKER_WORKFLOW at it, restart.
+# States are cheap strings: historical events keep referencing them forever,
+# so you can reshape the machine freely — the ledger never needs migrating.
+
+# every state the machine knows; terminal states never transition again
+terminal = ["closed", "cancelled"]
+
+# legal transitions: edges.<from> = [to, to, ...]
+# 'blocked' and 'cancelled' are special side states enterable from anywhere
+# non-terminal (blocked must return to the pre-blocked state) — do not list
+# them as edges, they are implied.
+[edges]
+new                  = ["triaged"]
+triaged              = ["spec-draft", "implementing", "new"]
+spec-draft           = ["spec-signed", "triaged"]
+spec-signed          = ["planned"]
+planned              = ["implementing"]
+implementing         = ["reviewing"]
+reviewing            = ["testing", "implementing"]
+testing              = ["deploying-test", "implementing"]
+deploying-test       = ["awaiting-acceptance"]
+awaiting-acceptance  = ["proposing", "implementing"]
+proposing            = ["awaiting-approval"]
+awaiting-approval    = ["merged", "implementing"]
+merged               = ["releasing"]
+releasing            = ["live", "rolled-back"]
+live                 = ["closed"]
+rolled-back          = ["closed", "implementing"]
