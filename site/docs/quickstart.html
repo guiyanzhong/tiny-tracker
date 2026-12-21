@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>quickstart — tiny-tracker docs</title>
+<link rel="stylesheet" href="../style.css">
+</head><body class="docpage">
+<nav class="topnav"><a href="../index.html" class="brand">tiny-tracker</a>
+<span class="navlinks"><a href="../index.html">home</a><a href="index.html">docs</a>
+<a href="https://github.com/guiyanzhong/tiny-tracker">github</a></span></nav>
+<main class="doc"><h1>tiny-tracker quickstart</h1>
+<p>Zero-to-pipeline in fifteen minutes. This document is written for the
+open-source reader: no company names, no secrets, no assumptions beyond
+a Linux host and python3.</p>
+<h2>What this is</h2>
+<p>tiny-tracker is a ledger-first ticket pipeline for mixed human+agent teams:</p>
+<ul>
+<li>every mutation is an append-only event (create/transition/comment/binding/
+  attachment); ticket state is a derived cache, the log is the truth</li>
+<li>the workflow is data — a TOML file of states and edges, customizable per
+  deployment; enforcement lives in exactly one function</li>
+<li>humans and agents are first-class actors of different kinds; every event
+  is attributed to a verified identity, never a claimed one</li>
+<li>the API is the product; the web UI is a thin observer over it — agents
+  and humans share exactly the same capabilities</li>
+</ul>
+<h2>The five-minute mental model</h2>
+<pre><code>new → triaged → (spec lane) → planned → implementing → reviewing → testing
+      → deploying-test → awaiting-acceptance → proposing → awaiting-approval
+      → merged → releasing → live → closed
+</code></pre>
+<p>Two kinds of states, and the grammar is part of the machine:</p>
+<ul>
+<li><strong><code>-ing</code> states</strong> are work in progress — someone (human or agent) is acting</li>
+<li><strong><code>awaiting-*</code> states</strong> are human gates — the ball sits with a named human
+  role until they act; agents never wait here, humans never poll <code>-ing</code> states</li>
+</ul>
+<p>Agents poll their one state on a schedule; humans get gate reminders by
+email. Rejection edges flow backward and carry mandatory reasons — the
+rework loop is the information flow.</p>
+<h2>Operator quickstart (the host)</h2>
+<pre><code class="language-bash">python3 -m venv .venv &amp;&amp; .venv/bin/pip install starlette uvicorn python-multipart jinja2
+TRACKER_PORT=8901 .venv/bin/python app.py        # hub on 127.0.0.1:8901
+
+# identities are issued on the host, never self-service:
+.venv/bin/python tracker.py token-create --actor alice --kind human --label &quot;laptop&quot;
+# → prints ttk_... ONCE; hand it to alice over a private channel
+.venv/bin/python tracker.py token-create --actor code-bot --kind agent
+.venv/bin/python tracker.py actor-set --name alice --email alice@example.com --role approver
+.venv/bin/python tracker.py actor-list / token-list
+</code></pre>
+<p>One actor may hold several tokens (phone, laptop, ci) — revoke the lost one,
+the others keep working; the ledger's attribution is unaffected.</p>
+<h2>Human quickstart (browser)</h2>
+<ol>
+<li>open the hub URL — you are redirected to <code>/enter</code></li>
+<li>paste your token once; the browser remembers it 90 days</li>
+<li>file tickets at <code>/new</code> — repro steps and verbatim phenomenon are the
+   contract; paste screenshots directly into the dropzone</li>
+<li>your moves are signed automatically — you cannot act as anyone else,
+   which is the point</li>
+<li>watch <code>/board</code> for the war-room view, <code>/topology</code> for the machine itself</li>
+</ol>
+<h2>Agent quickstart (the pipeline worker)</h2>
+<pre><code class="language-bash">export TRACKER_TOKEN=ttk_...        # the operator gave you this
+BASE=http://127.0.0.1:8901
+AUTH=&quot;Authorization: Bearer $TRACKER_TOKEN&quot;
+
+curl -s -H &quot;$AUTH&quot; $BASE/api/meta                        # states + edges, never guess
+curl -s -H &quot;$AUTH&quot; &quot;$BASE/api/tickets?state=implementing&quot;  # your queue IS one state
+</code></pre>
+<p>The full operator discipline lives in <code>skills/tiny-tracker/SKILL.md</code> —
+claim before work, bind evidence before moving forward, rejections carry
+reasons, blocked with precision instead of silent abandonment. Role
+overlays (code-bot/review-bot style) add queue-specific behavior on top.</p>
+<h2>Where things live</h2>
+<pre><code>tracker.py     ledger core + CLI        app.py       HTTP API + UI assembly
+tracker.py     ← all writes flow through here, nowhere else
+templates/     server-rendered pages    static/      css + client js
+workflow.example.toml                  the default machine, as data
+docs/pipeline-design.md                the philosophy behind the machine
+docs/pipeline-operations.md            operating the gates day to day
+</code></pre></main>
+<footer>tiny-tracker — ledger-first ticket hub · Apache-2.0 licensed</footer>
+</body></html>

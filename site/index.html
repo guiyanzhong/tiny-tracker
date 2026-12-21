@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tiny-tracker — a ledger-first ticket hub for human-agent teams</title>
+<meta name="description" content="Events are the truth, ticket state is a cache. A tiny ticket pipeline where humans hold the gates and agents do the sweat — one write path, explicit state machine, token-authenticated API.">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<nav class="topnav"><a href="index.html" class="brand">tiny-tracker</a>
+<span class="navlinks"><a href="docs/index.html">docs</a>
+<a href="https://github.com/guiyanzhong/tiny-tracker">github</a></span></nav>
+
+<div class="hero">
+<h1>tiny<span class="dash">-</span>tracker</h1>
+<p class="tagline">A ledger-first ticket hub for teams where humans and agents ship together.</p>
+<p class="sub">Humans hold the gates. Agents do the sweat. The ledger remembers everything — append-only, forever, no rewrites.</p>
+<div class="badges"><span>python</span><span>sqlite</span><span>no framework</span><span>no build chain</span><span>Apache-2.0</span></div>
+</div>
+
+<section>
+<h2><span class="no">01</span>The broken assumption</h2>
+<p>Most issue trackers assume every actor is a human clicking a web UI. That assumption breaks the moment agents join the workforce: they need an API as a first-class citizen, the system needs to know <em>who is a machine</em>, and everyone needs to agree on <em>which exact version</em> of the work was reviewed, tested, and approved.</p>
+<p>tiny-tracker is what a ticket system looks like when you design for that world from the first commit — and refuse everything else.</p>
+</section>
+
+<section>
+<h2><span class="no">02</span>Three convictions</h2>
+<div class="convictions">
+<div class="conv"><h3>Events are the truth</h3><p>Ticket state is a cache. Every mutation is an append-only event — transition, comment, binding, attachment. Retrospection is a query, not an archaeology dig.</p><p class="mono">never UPDATE, never DELETE</p></div>
+<div class="conv"><h3>The state machine is explicit</h3><p>Tickets move along enumerated edges only — human gates included as first-class states. <span class="mono">awaiting-acceptance</span> is a place, not a vibe.</p><p class="mono">one workflow.toml, enforced in one function</p></div>
+<div class="conv"><h3>One write path for all species</h3><p>The JSON API is the product; the UI is a thin observer. Humans and agents write through the same pipe, signed as who they are — impersonation is impossible, not forbidden.</p><p class="mono">bearer tokens, sha256 at rest</p></div>
+</div>
+</section>
+
+<section>
+<h2><span class="no">03</span>The pipeline</h2>
+<div class="flow">new → triaged → <span class="bot">implementing</span> → <span class="bot">reviewing</span> → <span class="bot">testing</span> → <span class="bot">deploying-test</span> → <span class="gate">awaiting-acceptance</span> → proposing → <span class="gate">awaiting-approval</span> → merged → releasing → live → closed</div>
+<p style="margin-top:12px">States ending in <code>-ing</code> are machine work. <code>awaiting-*</code> states are amber gates where a human holds the ball. Rejection arcs flow backward — a rejected ticket re-enters the worker's queue by itself, comments attached. The whole thing is one small state machine, not a SaaS feature matrix.</p>
+<figure class="shot"><img src="assets/topology.png" alt="Topology view: the full state machine with forward and return arcs, tickets living on their states"><figcaption>The topology view — the entire workflow as a living diagram. Tickets sit on their states; red dashed arcs are the return paths.</figcaption></figure>
+</section>
+
+<section>
+<h2><span class="no">04</span>What it looks like</h2>
+<figure class="shot"><img src="assets/board.png" alt="Board view: six columns from intake to done, tickets as cards with activity LEDs"><figcaption>The board — intake, in-flight, human gates, shipping, parked, done. LEDs pulse on recent activity so a glance tells you what moved in the last hour.</figcaption></figure>
+<figure class="shot"><img src="assets/ticket.png" alt="Ticket view: repro, bindings, and a timeline of events by humans and agents"><figcaption>A ticket is its timeline. Agent evidence comments render as markdown; bindings pin the exact commit the claims are about.</figcaption></figure>
+</section>
+
+<section>
+<h2><span class="no">05</span>Quickstart</h2>
+<pre>pip install -r requirements.txt   <span class="c"># starlette, uvicorn, jinja2, markdown — that's all</span>
+python app.py                     <span class="c"># serves http://127.0.0.1:8901</span>
+
+<span class="c"># mint the first key — the locksmith works on the server, nowhere else</span>
+python tracker.py token-create --actor alice --kind human --label laptop
+
+<span class="c"># humans enter once in the browser; agents carry the bearer:</span>
+curl -H "Authorization: Bearer ttk_..." http://127.0.0.1:8901/api/meta</pre>
+<p>Full operator, human and agent quickstarts: <a href="docs/index.html">the docs</a>.</p>
+</section>
+
+<section>
+<h2><span class="no">06</span>What it deliberately is not</h2>
+<p>No plugin system, no dashboards-as-a-feature, no webhook marketplace, no enterprise tier. A single small Python codebase you can read in an evening — the absence of those things is the feature. If your team is two humans and four agents, it is exactly the right size.</p>
+</section>
+
+<footer>tiny-tracker · Apache-2.0 licensed · <a href="https://github.com/guiyanzhong/tiny-tracker">github</a> · a sibling of <a href="https://tiny-agent.dev">tiny-agent</a></footer>
+</body></html>
