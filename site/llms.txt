@@ -1,0 +1,24 @@
+# tiny-tracker
+
+> tiny-tracker is a ledger-first ticket hub for teams where humans and AI agents ship together. Every mutation is an append-only event and ticket state is merely a cache. The state machine is explicit, with human gates as first-class states. The JSON API is the product; the web UI is a thin observer. Python + SQLite, no framework, no build chain, Apache-2.0 licensed.
+
+## Key facts
+
+- Events are the truth: append-only log, never UPDATE, never DELETE. Ticket state is derived.
+- The workflow is data: one workflow.toml of enumerated edges, enforced in a single transition() function.
+- Identity is verified at the shell: bearer tokens (sha256 at rest) bind every event to an actor of kind human / agent / system. Impersonation is impossible, not forbidden.
+- Bindings are append-only key-value events pinning exact versions: spec_hash, head_sha, deploy_sha — humans and machines agree on which version of a thing was reviewed, tested and approved.
+- High-risk actions are human-gated states: awaiting-acceptance, awaiting-approval, releasing are places in the state machine, not conventions.
+- Rejection arcs flow backward automatically: a rejected ticket re-enters the worker's queue with comments attached.
+- Single-team, self-hosted, one small Python codebase readable in an evening.
+
+## Docs
+
+- [Quickstart](https://tiny-tracker.dev/docs/quickstart.html): install, first token, first ticket
+- [Pipeline design](https://tiny-tracker.dev/docs/pipeline-design.html): the state machine and why
+- [Pipeline operations](https://tiny-tracker.dev/docs/pipeline-operations.html): running role agents against the hub
+
+## Links
+
+- [GitHub repository](https://github.com/guiyanzhong/tiny-tracker)
+- [tiny-agent](https://tiny-agent.dev): sibling project — a tiny local-first agent harness for tight context budgets

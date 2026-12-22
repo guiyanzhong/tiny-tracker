@@ -1,0 +1,5 @@
+# all crawlers welcome — including AI crawlers; see llms.txt
+User-agent: *
+Allow: /
+
+Sitemap: https://tiny-tracker.dev/sitemap.xml
