@@ -44,7 +44,7 @@ def render(md_path: pathlib.Path, out_name: str, title: str):
     text = md_path.read_text(encoding="utf-8")
     body = mdlib.markdown(text, extensions=["fenced_code", "tables"])
     html_out = TEMPLATE.format(title=html.escape(title), body=body,
-                               canonical=f"https://tiny-tracker.dev/docs/{out_name}")
+                               canonical=f"https://tiny-tracker.dev/docs/{out_name.removesuffix('.html')}")
     (SITE / "docs" / out_name).write_text(html_out, encoding="utf-8")
     print(f"rendered {out_name}")
 

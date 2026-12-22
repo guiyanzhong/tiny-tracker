@@ -14,9 +14,9 @@
 
 ## Docs
 
-- [Quickstart](https://tiny-tracker.dev/docs/quickstart.html): install, first token, first ticket
-- [Pipeline design](https://tiny-tracker.dev/docs/pipeline-design.html): the state machine and why
-- [Pipeline operations](https://tiny-tracker.dev/docs/pipeline-operations.html): running role agents against the hub
+- [Quickstart](https://tiny-tracker.dev/docs/quickstart): install, first token, first ticket
+- [Pipeline design](https://tiny-tracker.dev/docs/pipeline-design): the state machine and why
+- [Pipeline operations](https://tiny-tracker.dev/docs/pipeline-operations): running role agents against the hub
 
 ## Links
 
