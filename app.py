@@ -188,10 +188,22 @@ def render_comment(text: str) -> str:
     regardless of what the markdown library passes through. Tradeoff: no
     inline HTML in comments, which comments never needed anyway."""
     escaped = html.escape(str(text or ""), quote=False)
-    return f'<div class="cmt">{mdlib.markdown(escaped)}</div>'
+    # fenced_code + tables are the bread and butter of agent evidence —
+    # without the extensions python-markdown silently flattens them.
+    rendered = mdlib.markdown(escaped, extensions=["fenced_code", "tables", "sane_lists"])
+    return f'<div class="cmt">{rendered}</div>'
 
 
 def render(request, name, status=200, **ctx):
+    ctx.setdefault("chrome", True)
+    if ctx["chrome"]:
+        allt = tracker.list_tickets(DB_PATH)
+        ctx.setdefault("side_stats", {
+            "open": sum(1 for t in allt if t["state"] not in ("closed", "cancelled")),
+            "inflight": sum(1 for t in allt if t["state"] in ("implementing", "reviewing", "testing", "deploying-test")),
+            "gates": sum(1 for t in allt if t["state"] in ("awaiting-acceptance", "proposing", "awaiting-approval")),
+            "done": len(tracker.recently_closed(DB_PATH, days=DONE_DAYS)),
+        })
     return templates.TemplateResponse(request, name, ctx, status_code=status)
 
 
@@ -266,7 +278,7 @@ async def ui_index(request):
 
 
 async def ui_new(request):
-    return render(request, "new.html", active="", actor=request.state.actor)
+    return render(request, "new.html", active="new", actor=request.state.actor)
 
 
 async def ui_actors(request):
@@ -278,7 +290,7 @@ async def ui_actors(request):
     toks = {}
     for t in tracker.list_tokens(DB_PATH):
         toks.setdefault(t["actor"], []).append(t)
-    return render(request, "actors.html", active="", actors=actors, tokens=toks)
+    return render(request, "actors.html", active="actors", actors=actors, tokens=toks)
 
 
 def render_attachment(e):
@@ -359,8 +371,8 @@ async def ui_enter(request):
             # prose/unicode that cookies physically cannot encode
             resp.set_cookie("tt_token", canon, max_age=90 * 86400, httponly=True, samesite="lax")
             return resp
-        return render(request, "enter.html", status=403, error="unknown or revoked token")
-    return render(request, "enter.html", error="")
+        return render(request, "enter.html", status=403, error="unknown or revoked token", chrome=False)
+    return render(request, "enter.html", error="", chrome=False)
 
 
 app = Starlette(routes=[

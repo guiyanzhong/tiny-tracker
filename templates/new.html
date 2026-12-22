@@ -1,19 +1,32 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>New ticket</h1>
-{% include "_nav.html" %}
-<div class="card"><form id="newform">
-<label>Type <select name="type"><option>bug</option><option>feature</option><option>task</option></select></label>
-<label>Title <input name="title" required></label>
-<div class="row"><div><label>Reporter <input name="reporter" required value="{{ actor }}"></label></div>
-<div><label>Priority <select name="priority"><option>P0</option><option selected>P1</option><option>P2</option></select></label></div></div>
-<label>System / module <input name="system"></label>
-<label>Environment <input name="environment" placeholder="browser, account role, device…"></label>
-<label>Phenomenon / expectation (verbatim) <textarea name="body" rows="4"></textarea></label>
-<label>Repro steps <textarea name="repro" rows="3"></textarea></label>
-<div id="dropzone" class="dropzone">Paste or drop screenshots here — they upload after the ticket is created.</div>
-<button type="submit">Create</button> <a href="/">cancel</a>
-</form></div>
+<header class="page-head">
+  <div>
+    <div class="eyebrow">Intake</div>
+    <h1>New ticket</h1>
+    <p class="page-sub">Capture the observable truth first. Version evidence and screenshots can bind to the timeline immediately after creation.</p>
+  </div>
+</header>
+
+<div class="panel form-panel">
+<form id="newform" class="form-grid">
+  <label class="field"><span>Type</span><select name="type"><option>bug</option><option>feature</option><option>task</option></select></label>
+  <label class="field"><span>Priority</span><select name="priority"><option>P0</option><option selected>P1</option><option>P2</option></select></label>
+  <label class="field span2"><span>Title</span><input name="title" required placeholder="What is broken, missing, or needed?"></label>
+  <label class="field"><span>Reporter</span><input name="reporter" required value="{{ actor }}"></label>
+  <label class="field"><span>System / module</span><input name="system" placeholder="web ui, api, worker…"></label>
+  <label class="field span2"><span>Environment</span><input name="environment" placeholder="browser, account role, device…"></label>
+  <label class="field span2"><span>Phenomenon / expectation (verbatim)</span><textarea name="body" rows="4" placeholder="What did you observe? What did you expect instead?"></textarea></label>
+  <label class="field span2"><span>Repro steps</span><textarea name="repro" rows="3" placeholder="1. open …&#10;2. click …&#10;3. observe …"></textarea></label>
+  <div class="span2">
+    <div id="dropzone" class="dropzone">Paste or drop screenshots here — they upload after the ticket is created.</div>
+  </div>
+  <div class="form-actions span2">
+    <button type="submit">Create ticket</button>
+    <a class="btn ghost" href="/">Cancel</a>
+  </div>
+</form>
+</div>
 <script src="/static/tracker.js"></script>
 <script>
 const staging = { items: [], imagesOnly: true };

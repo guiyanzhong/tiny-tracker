@@ -3,9 +3,50 @@
 <script>document.documentElement.dataset.theme = localStorage.getItem('tt-theme') || 'light';</script>
 <link rel="stylesheet" href="/static/style.css">
 {% block head %}{% endblock %}
-</head><body>
-<button class="themebtn" title="toggle theme" onclick="var t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.setItem('tt-theme',t);this.textContent=t==='dark'?'☀':'🌙'">🌙</button>
-<script>document.querySelector('.themebtn').textContent = document.documentElement.dataset.theme === 'dark' ? '☀' : '🌙';</script>
-<div class="wrap">
+</head><body class="{% if not chrome %}auth-body{% endif %}">
+<script>
+function ttSyncTheme() {
+  var label = document.querySelector('.theme-label');
+  if (label) label.textContent = document.documentElement.dataset.theme === 'dark' ? 'Dark' : 'Light';
+}
+function ttToggleTheme() {
+  var t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem('tt-theme', t);
+  ttSyncTheme();
+}
+</script>
+{% if chrome %}
+<header class="topbar">
+  <a class="brand" href="/board" aria-label="tiny-tracker home">
+    <span class="brand-mark">t</span><span class="brand-copy"><b>tiny-tracker</b><small>human · agent pipeline</small></span>
+  </a>
+  <nav class="topnav" aria-label="Primary">
+    <a href="/" class="{% if active == 'list' %}on{% endif %}">Overview</a>
+    <a href="/board" class="{% if active == 'board' %}on{% endif %}">Board</a>
+    <a href="/topology" class="{% if active == 'topo' %}on{% endif %}">Topology</a>
+    <a href="/actors" class="{% if active == 'actors' %}on{% endif %}">People</a>
+  </nav>
+  <div class="top-actions">
+    <a class="quick-new" href="/new">+ New ticket</a>
+    <button class="themebtn" type="button" title="toggle theme" onclick="ttToggleTheme()"><span class="theme-glyph">◐</span><span class="theme-label">Light</span></button>
+    {% if request.state.actor %}
+    <a class="actor-chip" href="/enter" title="switch identity">
+      <span class="actor-avatar">{{ request.state.actor[:1] | upper }}</span>
+      <span class="actor-meta"><b>{{ request.state.actor }}</b><small>{{ request.state.actor_kind }}</small></span>
+    </a>
+    {% endif %}
+  </div>
+</header>
+{% endif %}
+<div class="{% if chrome %}shell{% else %}auth-shell{% endif %}">
+{% if chrome %}
+<aside class="sidebar">
+{% include "_nav.html" %}
+</aside>
+{% endif %}
+<main class="{% if chrome %}main{% else %}auth-main{% endif %}">
+<script>ttSyncTheme();</script>
 {% block content %}{% endblock %}
+</main>
 </div></body></html>

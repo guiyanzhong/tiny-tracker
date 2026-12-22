@@ -1,27 +1,44 @@
 {% extends "base.html" %}
 {% block head %}<meta http-equiv="refresh" content="15">{% endblock %}
 {% block content %}
-<h1>tiny-tracker</h1>
-{% include "_nav.html" %}
+<header class="page-head compact">
+  <div>
+    <div class="eyebrow">Live wallboard</div>
+    <h1>Board</h1>
+    <p class="page-sub">What is moving, what is parked, and where a human is the bottleneck. Refreshes every 15 seconds.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn ghost" href="/topology">View topology</a>
+  </div>
+</header>
+
 <div class="board">
 {% for col in columns %}
-  <div class="col {{ col.classes }}"><h3>{{ col.label }}<span class="n">{{ col.cards|length }}</span></h3>
-  {% if not col.cards %}<div class="empty">—</div>{% endif %}
-  {% for t in col.cards %}
-    <div class="card">{% if t.led_class %}<span class="{{ t.led_class }}" title="{{ t.led_title }}"></span>{% endif %}<a href="/t/{{ t.id }}"><b>{{ t.display_id }}</b> {{ t.title }}</a>
-    <div class="meta"><span class="badge {{ t.type }}">{{ t.type }}</span> {{ t.priority }} · {{ t.reporter }}</div></div>
-  {% endfor %}
-  </div>
+  <section class="col {{ col.classes }}">
+    <h3><span>{{ col.label }}</span><span class="n">{{ col.cards|length }}</span></h3>
+    {% if not col.cards %}<div class="empty">No tickets</div>{% endif %}
+    {% for t in col.cards %}
+    <a class="board-card" href="/t/{{ t.id }}">
+      <span class="board-card-top"><span class="ticket-id">{{ t.display_id }}</span>{% if t.led_class %}<span class="{{ t.led_class }}" title="{{ t.led_title }}"></span>{% endif %}</span>
+      <span class="board-card-title">{{ t.title }}</span>
+      <span class="board-card-meta"><span class="badge {{ t.type }}">{{ t.type }}</span><span>{{ t.priority }} · {{ t.reporter }}</span></span>
+    </a>
+    {% endfor %}
+  </section>
 {% endfor %}
-  <div class="col acc-done{% if done %} nonempty{% endif %}"><h3>Done<span class="n">{{ done|length }}</span></h3>
-  {% if not done %}<div class="empty">—</div>{% endif %}
-  {% for t in done %}
-    <div class="card"><a href="/t/{{ t.id }}"><b>{{ t.display_id }}</b> {{ t.title }}</a>
-    <div class="meta"><span class="badge {{ t.type }}">{{ t.type }}</span> closed · {{ t.state_since[:10] }}</div></div>
-  {% endfor %}
-  </div>
+  <section class="col acc-done{% if done %} nonempty{% endif %}">
+    <h3><span>Done</span><span class="n">{{ done|length }}</span></h3>
+    {% if not done %}<div class="empty">No recent closures</div>{% endif %}
+    {% for t in done %}
+    <a class="board-card" href="/t/{{ t.id }}">
+      <span class="board-card-top"><span class="ticket-id">{{ t.display_id }}</span></span>
+      <span class="board-card-title">{{ t.title }}</span>
+      <span class="board-card-meta"><span class="badge {{ t.type }}">{{ t.type }}</span><span>closed · {{ t.state_since[:10] }}</span></span>
+    </a>
+    {% endfor %}
+  </section>
 </div>
-{% if hidden %}<p class="meta">{{ hidden }} older closed/cancelled tickets — see <a href="/">list</a></p>{% endif %}
+{% if hidden %}<p class="meta board-note">{{ hidden }} older closed/cancelled tickets — see <a href="/">overview</a></p>{% endif %}
 <script>
 // phones: land on the most informative column — but only until the user takes
 // the wheel. The 15s auto-refresh must never yank them back mid-reading:

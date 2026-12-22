@@ -474,6 +474,8 @@ def test_comment_renders_markdown_but_not_injection():
     assert "<strong>bold</strong>" in out
     assert "<code>code</code>" in out
     assert "<li>one</li>" in out
+    fenced = webapp.render_comment("evidence:\n\n```\nstates: 16, edges: 21\n```")
+    assert "<pre>" in fenced and "states: 16" in fenced
     evil = webapp.render_comment("<script>alert(1)</script>")
     assert "<script>" not in evil
     assert "&lt;script&gt;" in evil

@@ -1,1 +1,21 @@
-<div class="nav"><a href="/" class="{% if active == 'list' %}on{% endif %}">List</a><a href="/board" class="{% if active == 'board' %}on{% endif %}">Board</a><a href="/topology" class="{% if active == 'topo' %}on{% endif %}">Topology</a><a href="/new">+ New ticket</a><a href="/actors">Actors</a>{% if request.state.actor %}<span class="meta" style="margin-left:auto">signed in as <b>{{ request.state.actor }}</b> ({{ request.state.actor_kind }}) · <a href="/enter">switch</a></span>{% endif %}</div>
+<div class="side-heading">Workspace</div>
+<nav class="side-nav" aria-label="Workspace">
+  <a class="side-link{% if active == 'list' %} on{% endif %}" href="/"><span class="side-dot dot-list"></span>Overview</a>
+  <a class="side-link{% if active == 'board' %} on{% endif %}" href="/board"><span class="side-dot dot-board"></span>Board</a>
+  <a class="side-link{% if active == 'topo' %} on{% endif %}" href="/topology"><span class="side-dot dot-topo"></span>Topology</a>
+  <a class="side-link{% if active == 'actors' %} on{% endif %}" href="/actors"><span class="side-dot dot-people"></span>People</a>
+  <a class="side-link{% if active == 'new' %} on{% endif %}" href="/new"><span class="side-dot dot-new"></span>New ticket</a>
+</nav>
+
+<div class="side-panel">
+  <div class="side-heading">Pipeline pulse</div>
+  <div class="stat-row"><span>Open work</span><b>{{ side_stats.open }}</b></div>
+  <div class="stat-row"><span>In flight</span><b>{{ side_stats.inflight }}</b></div>
+  <div class="stat-row{% if side_stats.gates %} attention{% endif %}"><span>Human gates</span><b>{{ side_stats.gates }}</b></div>
+  <div class="stat-row"><span>Done · 7d</span><b>{{ side_stats.done }}</b></div>
+</div>
+
+<div class="side-note">
+  <b>Ledger first.</b>
+  <p>Events are the truth; ticket state is only a cache. Amber work means a human holds the ball.</p>
+</div>

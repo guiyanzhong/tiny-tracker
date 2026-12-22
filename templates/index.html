@@ -1,15 +1,43 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>tiny-tracker</h1>
-{% include "_nav.html" %}
-{% for g in groups %}
-<div class="grouping"><h2>{{ g.label }}</h2>
-  {% for t in g.tickets %}
-  <div class="card"><a href="/t/{{ t.id }}"><b>{{ t.display_id }}</b> {{ t.title }}</a>
-   <span class="badge {{ t.type }}">{{ t.type }}</span>
-  <span class="state">{{ t.state }}</span>
-  <div class="meta">{{ t.reporter }} · {{ t.priority }} · {{ t.created_at[:16].replace('T', ' ') }}</div></div>
-  {% endfor %}
+<header class="page-head">
+  <div>
+    <div class="eyebrow">Pipeline overview</div>
+    <h1>Tickets</h1>
+    <p class="page-sub">Every open loop in one place — grouped by where it sits in the state machine, newest context first.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn ghost" href="/board">Open board</a>
+  </div>
+</header>
+
+{% if not groups %}
+<div class="panel empty-state">
+  <b>No tickets yet.</b>
+  <p>The ledger is blank. File the first observable problem, feature, or task.</p>
+  <a class="btn primary" href="/new">Create ticket</a>
 </div>
+{% endif %}
+
+{% for g in groups %}
+<section class="grouping">
+  <div class="section-head">
+    <h2>{{ g.label }}</h2>
+    <span class="count-pill">{{ g.tickets|length }}</span>
+  </div>
+  <div class="panel ticket-list">
+    {% for t in g.tickets %}
+    <a class="ticket-row" href="/t/{{ t.id }}">
+      <span class="ticket-id">{{ t.display_id }}</span>
+      <span class="ticket-main">
+        <span class="ticket-title">{{ t.title }}</span>
+        <span class="ticket-sub">{{ t.reporter }} · {{ t.priority }} · {{ t.created_at[:16].replace('T', ' ') }}</span>
+      </span>
+      <span class="badge {{ t.type }}">{{ t.type }}</span>
+      <span class="state-pill st-{{ t.state }}">{{ t.state }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
 {% endfor %}
 {% endblock %}
