@@ -57,8 +57,14 @@
   const vb = { x: 0, y: 0, w: MAP_W, h: MAP_H };
   function apply() {
     const M = 60;
-    vb.x = Math.min(Math.max(vb.x, -M), MAP_W - vb.w + M);
-    vb.y = Math.min(Math.max(vb.y, -M), MAP_H - vb.h + M);
+    // when the viewBox overscans the map (portrait phones fit a wide map —
+    // vb.h ends up far taller than MAP_H), the plain clamp interval inverts:
+    // hi < lo and min() wins, snapping the content to the bottom-right corner.
+    // expanding the margin keeps the interval valid as center ± M instead.
+    const mx = Math.max(M, (vb.w - MAP_W) / 2 + M);
+    const my = Math.max(M, (vb.h - MAP_H) / 2 + M);
+    vb.x = Math.min(Math.max(vb.x, -mx), MAP_W - vb.w + mx);
+    vb.y = Math.min(Math.max(vb.y, -my), MAP_H - vb.h + my);
     svg.setAttribute('viewBox', [vb.x, vb.y, vb.w, vb.h].join(' '));
   }
   function aspect() { return wrap.clientWidth / wrap.clientHeight; }
