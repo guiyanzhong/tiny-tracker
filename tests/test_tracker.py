@@ -115,6 +115,38 @@ def test_bindings_append_only_latest_wins(db):
     assert len(sha_events) == 2
 
 
+def test_bindings_map_matches_per_ticket_fold(db):
+    t1 = mk(db)
+    t2 = mk(db)
+    tracker.bind(db, t1, "assignee", "xiaochun", actor="a", actor_kind="human")
+    tracker.bind(db, t1, "assignee", "janny", actor="a", actor_kind="human")  # reassign: latest wins
+    tracker.bind(db, t2, "test_url", "http://x", actor="a", actor_kind="human")
+    bmap = tracker.bindings_map(db)
+    assert bmap[t1] == {"assignee": "janny"}
+    assert bmap[t2] == {"test_url": "http://x"}
+    # bulk fold must agree with the per-ticket fold exactly — same semantics
+    assert bmap[t1] == tracker.get_ticket(db, t1)["bindings"]
+    assert bmap[t2] == tracker.get_ticket(db, t2)["bindings"]
+
+
+def test_api_bind_filter(db, monkeypatch):
+    tc = web_client(db, monkeypatch)
+    t1 = mk(db)
+    t2 = mk(db)
+    mk(db)  # unbound ticket never matches
+    tracker.bind(db, t1, "assignee", "xiaochun", actor="a", actor_kind="human")
+    tracker.bind(db, t2, "assignee", "janny", actor="a", actor_kind="human")
+    tracker.bind(db, t2, "test_url", "http://x", actor="a", actor_kind="human")
+    hit = tc.get("/api/tickets?bind=assignee=xiaochun").json()["tickets"]
+    assert [t["id"] for t in hit] == [t1]
+    key_only = tc.get("/api/tickets?bind=assignee").json()["tickets"]
+    assert sorted(t["id"] for t in key_only) == sorted([t1, t2])
+    # repeated params are AND: janny + test_url leaves only t2
+    both = tc.get("/api/tickets?bind=assignee=janny&bind=test_url").json()["tickets"]
+    assert [t["id"] for t in both] == [t2]
+    assert tc.get("/api/tickets?bind=assignee=nobody").json()["tickets"] == []
+
+
 
 def web_client(db, monkeypatch, actor="tester"):
     """TestClient carrying a real bearer token — the HTTP layer derives

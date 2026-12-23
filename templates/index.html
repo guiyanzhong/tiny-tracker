@@ -11,12 +11,26 @@
   </div>
 </header>
 
+{% if bind_filters %}
+<div class="notice filter-note">Filtered by
+  {% for f in bind_filters %}<span class="binding-kv chip">{{ f.key }}{% if f.value %}={{ f.value }}{% endif %}</span>{% endfor %}
+  — <a href="/">clear</a>
+</div>
+{% endif %}
+
 {% if not groups %}
+{% if bind_filters %}
+<div class="panel empty-state">
+  <b>Nothing matches.</b>
+  <p>No open ticket carries these bindings — <a href="/">clear the filter</a> to see everything.</p>
+</div>
+{% else %}
 <div class="panel empty-state">
   <b>No tickets yet.</b>
   <p>The ledger is blank. File the first observable problem, feature, or task.</p>
   <a class="btn primary" href="/new">Create ticket</a>
 </div>
+{% endif %}
 {% endif %}
 
 {% for g in groups %}
@@ -31,7 +45,9 @@
       <span class="ticket-id">{{ t.display_id }}</span>
       <span class="ticket-main">
         <span class="ticket-title">{{ t.title }}</span>
-        <span class="ticket-sub">{{ t.reporter }} · {{ t.priority }} · {{ t.created_at[:16].replace('T', ' ') }}</span>
+        <span class="ticket-sub">{{ t.reporter }} · {{ t.priority }} · {{ t.created_at[:16].replace('T', ' ') }}
+          {% if t.binding_chips %}{% for c in t.binding_chips %}<span class="binding-kv chip">{{ c.key }}={{ c.value }}</span>{% endfor %}{% endif %}
+        </span>
       </span>
       <span class="badge {{ t.type }}">{{ t.type }}</span>
       <span class="state-pill st-{{ t.state }}">{{ t.state }}</span>

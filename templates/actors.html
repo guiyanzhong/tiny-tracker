@@ -31,7 +31,7 @@
       <td>{% if p.email %}{{ p.email }}{% else %}<span class="meta">—</span>{% endif %}</td>
       <td class="holds-cell">
         {% for h in p.holds %}
-        <div class="hold-line"><span class="binding-kv chip">{{ h.key }}</span> <a href="/t/{{ h.id }}">{{ h.display_id }}</a> <span class="hold-title">{{ h.title[:28] }}</span></div>
+        <div class="hold-line"><a class="binding-kv chip" href="/?bind={{ h.key }}={{ h.key_value | urlencode }}" title="all tickets with {{ h.key }}={{ h.key_value }}">{{ h.key }}</a> <a href="/t/{{ h.id }}">{{ h.display_id }}</a> <span class="hold-title">{{ h.title[:28] }}</span></div>
         {% endfor %}
         {% for b in p.ball %}
         <div class="hold-line ball"><span class="binding-kv chip ball">ball</span> <a href="/t/{{ b.id }}">{{ b.display_id }}</a> <span class="hold-title">{{ b.title[:28] }}</span></div>

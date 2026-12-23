@@ -50,7 +50,13 @@ async def api_create_ticket(request):
 async def api_list_tickets(request):
     state = request.query_params.get("state") or None
     type_ = request.query_params.get("type") or None
-    return JSONResponse({"tickets": tracker.list_tickets(DB_PATH, state=state, type=type_)})
+    tickets = tracker.list_tickets(DB_PATH, state=state, type=type_)
+    specs = [parse_bind_spec(x) for x in request.query_params.getlist("bind") if x.strip()]
+    if specs:
+        bmap = tracker.bindings_map(DB_PATH)
+        tickets = [t for t in tickets
+                   if all(bind_match(bmap.get(t["id"]) or {}, k, v) for k, v in specs if k)]
+    return JSONResponse({"tickets": tickets})
 
 
 async def api_get_ticket(request):
@@ -273,8 +279,32 @@ async def ui_topology(request):
                   nodes=lay["nodes"], paths=lay["paths"])
 
 
+def parse_bind_spec(spec: str):
+    """'key' or 'key=value' — the URL is the query interface. Values may
+    contain '=' (split once). Returns (key, value-or-None)."""
+    key, sep, value = spec.partition("=")
+    return key.strip(), (value.strip() if sep else None)
+
+
+def bind_match(kvs: dict, key: str, value) -> bool:
+    if key not in kvs:
+        return False
+    return value is None or kvs[key] == value
+
+
 async def ui_index(request):
     tickets = tracker.list_tickets(DB_PATH)
+    bmap = tracker.bindings_map(DB_PATH)
+    specs = [(k, v) for k, v in (parse_bind_spec(x) for x in request.query_params.getlist("bind")) if k]
+    active = [{"key": k, "value": v} for k, v in specs]
+    if specs:
+        tickets = [t for t in tickets
+                   if all(bind_match(bmap.get(t["id"]) or {}, k, v) for k, v in specs)]
+    for t in tickets:
+        t["binding_chips"] = [
+            {"key": k, "value": v if len(v) <= 14 else v[:12] + "…"}
+            for k, v in (bmap.get(t["id"]) or {}).items()
+        ]
     by_state = {}
     for t in tickets:
         by_state.setdefault(t["state"], []).append(t)
@@ -283,7 +313,7 @@ async def ui_index(request):
         group = [t for s in states for t in by_state.get(s, [])]
         if group:
             groups.append({"label": label, "tickets": group})
-    return render(request, "index.html", active="list", groups=groups)
+    return render(request, "index.html", active="list", groups=groups, bind_filters=active)
 
 
 async def ui_new(request):
@@ -307,7 +337,7 @@ async def ui_actors(request):
                 continue
             for k, v in kvs.items():
                 if v == a["name"]:
-                    holds.append({"key": k, "id": tid, "display_id": t["display_id"], "title": t["title"], "state": t["state"]})
+                    holds.append({"key": k, "key_value": v, "id": tid, "display_id": t["display_id"], "title": t["title"], "state": t["state"]})
         a["holds"] = holds
         # actors unknown to the hub (a typo'd binding value) are invisible here
         # by construction — they have no row. surfacing them is the overview's job.
