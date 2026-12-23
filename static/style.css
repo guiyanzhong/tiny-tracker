@@ -565,6 +565,42 @@ h2 { margin: 0; font-size: 15.5px; line-height: 1.3; letter-spacing: -.15px; }
   font-weight: 700;
 }
 .binding-kv { color: var(--meta); font-size: 12px; }
+.binding-kv.chip {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--prebg);
+  border: 1px solid var(--line);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+.binding-kv.chip.ball { border-color: #f59e0b; color: #b45309; }
+.board-card-bindings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+.bind-form {
+  display: flex;
+  gap: 7px;
+  margin: -8px 0 16px;
+  align-items: center;
+}
+.bind-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12.5px;
+  background: var(--prebg);
+}
+.btn.small { padding: 6px 12px; font-size: 12px; }
+.holds-cell { min-width: 150px; }
+.hold-line { margin: 2px 0; font-size: 12px; white-space: nowrap; }
+.hold-line .hold-title { color: var(--meta); font-size: 11px; }
+.hold-line.ball .hold-title { color: #b45309; }
 .detail-section { margin-top: 16px; }
 .detail-section h3 { margin: 0 0 7px; font-size: 13.5px; }
 pre {

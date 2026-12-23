@@ -14,7 +14,7 @@
   This page is visibility only; minting and revoking stays in the operator CLI.</p>
   <div class="table-wrap">
   <table class="data-table">
-    <thead><tr><th>Actor</th><th>Kind</th><th>Role</th><th>Email</th></tr></thead>
+    <thead><tr><th>Actor</th><th>Kind</th><th>Role</th><th>Email</th><th>Holds</th></tr></thead>
     <tbody>
     {% for p in actors %}
     <tr>
@@ -29,6 +29,15 @@
       <td>{{ p.kind }}</td>
       <td>{{ p.role }}</td>
       <td>{% if p.email %}{{ p.email }}{% else %}<span class="meta">—</span>{% endif %}</td>
+      <td class="holds-cell">
+        {% for h in p.holds %}
+        <div class="hold-line"><span class="binding-kv chip">{{ h.key }}</span> <a href="/t/{{ h.id }}">{{ h.display_id }}</a> <span class="hold-title">{{ h.title[:28] }}</span></div>
+        {% endfor %}
+        {% for b in p.ball %}
+        <div class="hold-line ball"><span class="binding-kv chip ball">ball</span> <a href="/t/{{ b.id }}">{{ b.display_id }}</a> <span class="hold-title">{{ b.title[:28] }}</span></div>
+        {% endfor %}
+        {% if not p.holds and not p.ball %}<span class="meta">—</span>{% endif %}
+      </td>
     </tr>
     {% endfor %}
     </tbody>

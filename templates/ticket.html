@@ -38,6 +38,13 @@
         {% endfor %}
       </div>
       {% endif %}
+      {% if not terminal %}
+      <form class="bind-form" method="post" action="/t/{{ t.id }}/bind">
+        <input name="key" placeholder="key — assignee, test_url, …" required>
+        <input name="value" placeholder="value" required>
+        <button type="submit" class="btn ghost small">Bind</button>
+      </form>
+      {% endif %}
 
       {% if t.body %}
       <section class="detail-section">

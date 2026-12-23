@@ -211,6 +211,15 @@ async def ui_board(request):
     tickets = [t for t in tracker.list_tickets(DB_PATH) if t["state"] not in ("closed", "cancelled")]
     done = tracker.recently_closed(DB_PATH, days=DONE_DAYS)
     fresh = tracker.recent_activity(DB_PATH, minutes=60)
+    bmap = tracker.bindings_map(DB_PATH)
+    for t in tickets:
+        # cards render every binding generically — the key space is open by
+        # design, so the UI must not pick favourites. long values (hashes)
+        # are shortened for the card, full text one click away on the ticket.
+        t["binding_chips"] = [
+            {"key": k, "value": v if len(v) <= 14 else v[:12] + "…"}
+            for k, v in (bmap.get(t["id"]) or {}).items()
+        ]
     columns = []
     for label, states, accent in BOARD_COLS:
         col = [t for t in tickets if t["state"] in states]
@@ -283,6 +292,26 @@ async def ui_new(request):
 
 async def ui_actors(request):
     actors = tracker.list_actors(DB_PATH)
+    # holdings: any binding whose value names this actor means they hold that
+    # ticket under that key (assignee, reviewer, notify... — the key space is
+    # open, so scan them all rather than hard-coding a list). ball waits are
+    # the state-machine-derived counterpart: no binding involved at all.
+    bmap = tracker.bindings_map(DB_PATH)
+    open_tickets = [t for t in tracker.list_tickets(DB_PATH) if t["state"] not in ("closed", "cancelled")]
+    tindex = {t["id"]: t for t in open_tickets}
+    for a in actors:
+        holds = []
+        for tid, kvs in bmap.items():
+            t = tindex.get(tid)
+            if not t:
+                continue
+            for k, v in kvs.items():
+                if v == a["name"]:
+                    holds.append({"key": k, "id": tid, "display_id": t["display_id"], "title": t["title"], "state": t["state"]})
+        a["holds"] = holds
+        # actors unknown to the hub (a typo'd binding value) are invisible here
+        # by construction — they have no row. surfacing them is the overview's job.
+        a["ball"] = tracker.tickets_waiting_on(DB_PATH, a["name"])
     # visibility is not management: everyone can see how many live keys each
     # actor holds (prefix/label/age — the hash is all we store, so the secret
     # itself is undisplayable by construction). Minting/revoking stays in the
@@ -347,6 +376,17 @@ async def ui_move(request):
     return RedirectResponse(f"/t/{tid}", status_code=303)
 
 
+async def ui_bind(request):
+    tid = int(request.path_params["ticket_id"])
+    form = await request.form()
+    try:
+        tracker.bind(DB_PATH, tid, form.get("key", ""), form.get("value", ""),
+                     actor=request.state.actor, actor_kind=request.state.actor_kind)
+    except tracker.TrackerError as e:
+        return render(request, "error.html", status=400, message=str(e), back=f"/t/{tid}")
+    return RedirectResponse(f"/t/{tid}", status_code=303)
+
+
 async def ui_comment_post(request):
     tid = int(request.path_params["ticket_id"])
     form = await request.form()
@@ -385,6 +425,7 @@ app = Starlette(routes=[
     Route("/t/{ticket_id:int}", ui_ticket),
     Route("/t/{ticket_id:int}/move", ui_move, methods=["POST"]),
     Route("/t/{ticket_id:int}/comment", ui_comment_post, methods=["POST"]),
+    Route("/t/{ticket_id:int}/bind", ui_bind, methods=["POST"]),
     Route("/api/tickets/{ticket_id:int}/attachments", api_upload_attachment, methods=["POST"]),
     Route("/api/attachments/{stored:str}", api_get_attachment),
     Route("/static/{path:str}", serve_static),

@@ -22,6 +22,7 @@
       <span class="board-card-top"><span class="ticket-id">{{ t.display_id }}</span>{% if t.led_class %}<span class="{{ t.led_class }}" title="{{ t.led_title }}"></span>{% endif %}</span>
       <span class="board-card-title">{{ t.title }}</span>
       <span class="board-card-meta"><span class="badge {{ t.type }}">{{ t.type }}</span><span>{{ t.priority }} · {{ t.reporter }}</span></span>
+      {% if t.binding_chips %}<span class="board-card-bindings">{% for c in t.binding_chips %}<span class="binding-kv chip">{{ c.key }}={{ c.value }}</span>{% endfor %}</span>{% endif %}
     </a>
     {% endfor %}
   </section>

@@ -312,6 +312,21 @@ def last_system_note(db: str, ticket_id: int, prefix: str) -> str:
     return row["ts"] if row else ""
 
 
+def bindings_map(db: str) -> dict:
+    """{ticket_id: {key: current_value}} folded from every binding event in
+    one scan — latest wins, same semantics as get_ticket's per-ticket fold.
+    Board/people pages need bindings for many tickets at once; per-ticket
+    event scans would multiply queries for zero semantic gain."""
+    out = {}
+    with connect(db) as conn:
+        rows = conn.execute(
+            "SELECT ticket_id, key, value FROM events WHERE kind = 'binding' ORDER BY id"
+        ).fetchall()
+    for r in rows:
+        out.setdefault(r["ticket_id"], {})[r["key"]] = r["value"]
+    return out
+
+
 def get_ticket(db: str, ticket_id: int) -> dict:
     with connect(db) as conn:
         row = _ticket_row(conn, ticket_id)
