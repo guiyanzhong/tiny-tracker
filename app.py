@@ -390,7 +390,7 @@ async def ui_ticket(request):
         forward = sorted(n for n in nxts if n not in ("blocked", "cancelled"))
         for n in forward + [n for n in ("blocked", "cancelled") if n in nxts]:
             moves.append({"state": n, "terminal": n == "cancelled"})
-    events = [dict(e, html=EVT_RENDER[e["kind"]](e)) for e in reversed(t["events"])]
+    events = [dict(e, html=EVT_RENDER[e["kind"]](e)) for e in t["events"]]
     return render(request, "ticket.html", active="", t=t, terminal=t["state"] in tracker.TERMINAL,
                   binding_chips=binding_chips, moves=moves, events=events)
 
