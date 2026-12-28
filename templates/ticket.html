@@ -1,13 +1,12 @@
-{% extends "base.html" %}
-{% block content %}
+{{define "content"}}
 <header class="page-head ticket-head">
   <div>
-    <div class="breadcrumb"><a href="/">Tickets</a><span>/</span><span>{{ t.display_id }}</span></div>
-    <h1>{{ t.title }}</h1>
+    <div class="breadcrumb"><a href="/">Tickets</a><span>/</span><span>{{ .T.DisplayID }}</span></div>
+    <h1>{{ .T.Title }}</h1>
     <div class="head-meta">
-      <span class="badge {{ t.type }}">{{ t.type }}</span>
-      <span class="state-pill st-{{ t.state }}">{{ t.state }}</span>
-      <span class="priority-chip">{{ t.priority }}</span>
+      <span class="badge {{ .T.Type }}">{{ .T.Type }}</span>
+      <span class="state-pill st-{{ .T.State }}">{{ .T.State }}</span>
+      <span class="priority-chip">{{ .T.Priority }}</span>
     </div>
   </div>
   <div class="page-actions">
@@ -15,86 +14,86 @@
   </div>
 </header>
 
-{% if terminal %}
-<div class="notice terminal-note">This ticket is <b>{{ t.state }}</b> — terminal state, no further transitions.</div>
-{% endif %}
+{{ if .Terminal }}
+<div class="notice terminal-note">This ticket is <b>{{ .T.State }}</b> — terminal state, no further transitions.</div>
+{{ end }}
 
 <div class="ticket-layout">
   <div class="ticket-main">
     <section class="panel detail-panel">
       <div class="section-head"><h2>Report</h2></div>
       <dl class="fact-grid">
-        <div class="fact"><dt>Reporter</dt><dd>{{ t.reporter }}</dd></div>
-        <div class="fact"><dt>Created</dt><dd>{{ t.created_at[:16].replace('T', ' ') }}</dd></div>
-        {% if t.system %}<div class="fact"><dt>System</dt><dd>{{ t.system }}</dd></div>{% endif %}
-        {% if t.environment %}<div class="fact"><dt>Environment</dt><dd>{{ t.environment }}</dd></div>{% endif %}
+        <div class="fact"><dt>Reporter</dt><dd>{{ .T.Reporter }}</dd></div>
+        <div class="fact"><dt>Created</dt><dd>{{ .T.CreatedShort }}</dd></div>
+        {{ if .T.System }}<div class="fact"><dt>System</dt><dd>{{ .T.System }}</dd></div>{{ end }}
+        {{ if .T.Environment }}<div class="fact"><dt>Environment</dt><dd>{{ .T.Environment }}</dd></div>{{ end }}
       </dl>
 
-      {% if binding_chips %}
+      {{ if .BindingChips }}
       <div class="binding-strip">
-        {% for c in binding_chips %}
-          {% if c.url %}<a href="{{ c.url }}" target="_blank" class="binding-link">{{ c.key }} ↗</a>
-          {% else %}<span class="binding-kv">{{ c.key }}=<code>{{ c.value }}</code></span>{% endif %}
-        {% endfor %}
+        {{ range .BindingChips }}
+          {{ if .URL }}<a href="{{ .URL }}" target="_blank" class="binding-link">{{ .Key }} ↗</a>
+          {{ else }}<span class="binding-kv">{{ .Key }}=<code>{{ .Value }}</code></span>{{ end }}
+        {{ end }}
       </div>
-      {% endif %}
-      {% if not terminal %}
-      <form class="bind-form" method="post" action="/t/{{ t.id }}/bind">
+      {{ end }}
+      {{ if not .Terminal }}
+      <form class="bind-form" method="post" action="/t/{{ .T.ID }}/bind">
         <input name="key" placeholder="key — assignee, test_url, …" required>
         <input name="value" placeholder="value" required>
         <button type="submit" class="btn ghost small">Bind</button>
       </form>
-      {% endif %}
+      {{ end }}
 
-      {% if t.body %}
+      {{ if .T.Body }}
       <section class="detail-section">
         <h3>Phenomenon / expectation</h3>
-        <pre>{{ t.body }}</pre>
+        <pre>{{ .T.Body }}</pre>
       </section>
-      {% endif %}
-      {% if t.repro %}
+      {{ end }}
+      {{ if .T.Repro }}
       <section class="detail-section">
         <h3>Repro steps</h3>
-        <pre>{{ t.repro }}</pre>
+        <pre>{{ .T.Repro }}</pre>
       </section>
-      {% endif %}
+      {{ end }}
     </section>
 
     <section class="panel timeline-panel">
-      <div class="section-head"><h2>Timeline</h2><span class="count-pill">{{ events|length }}</span></div>
-      {% for e in events %}
-      <div class="evt"><div class="meta">{{ e.ts[:16].replace('T', ' ') }} · {{ e.actor }} ({{ e.actor_kind }})</div>{{ e.html | safe }}</div>
-      {% endfor %}
+      <div class="section-head"><h2>Timeline</h2><span class="count-pill">{{ len .Events }}</span></div>
+      {{ range .Events }}
+      <div class="evt"><div class="meta">{{ .TsShort }} · {{ .Actor }} ({{ .ActorKind }})</div>{{ .HTML }}</div>
+      {{ end }}
     </section>
   </div>
 
   <aside class="ticket-side">
-    {% if moves %}
+    {{ if .Moves }}
     <section class="panel action-panel">
       <div class="section-head"><h2>Move</h2></div>
-      <p class="meta">Acting as <b>{{ request.state.actor }}</b></p>
+      <p class="meta">Acting as <b>{{ .Actor }}</b></p>
       <div class="move-list">
-      {% for m in moves %}
-      <form method="post" action="/t/{{ t.id }}/move"{% if m.terminal %} onsubmit="return confirm('Move to {{ m.state }}? This cannot be undone.')"{% endif %}>
-        <input type="hidden" name="to_state" value="{{ m.state }}">
-        <button type="submit" class="movebtn{% if m.terminal %} terminal{% endif %}">{{ m.state }}</button>
+      {{ range .Moves }}
+      <form method="post" action="/t/{{ $.T.ID }}/move"{{ if .Terminal }} onsubmit="return confirm('Move to {{ .State }}? This cannot be undone.')"{{ end }}>
+        <input type="hidden" name="to_state" value="{{ .State }}">
+        <button type="submit" class="movebtn{{ if .Terminal }} terminal{{ end }}">{{ .State }}</button>
       </form>
-      {% endfor %}
+      {{ end }}
       </div>
     </section>
-    {% endif %}
+    {{ end }}
 
     <section class="panel composer-panel">
       <div class="section-head"><h2>Add comment</h2></div>
-      <form method="post" action="/t/{{ t.id }}/comment">
-        <label class="field"><span>Comment as <b>{{ request.state.actor }}</b></span><textarea name="text" rows="4" required></textarea></label>
+      <form method="post" action="/t/{{ .T.ID }}/comment">
+        <label class="field"><span>Comment as <b>{{ .Actor }}</b></span><textarea name="text" rows="4" required></textarea></label>
         <button type="submit">Comment</button>
       </form>
     </section>
 
     <section class="panel attachment-panel">
       <div class="section-head"><h2>Add attachment</h2></div>
-      <div id="dropzone" class="dropzone">Paste or drop an image here — it attaches immediately as <b>{{ request.state.actor }}</b>.</div>
+      <div id="dropzone" class="dropzone">Paste or drop an image here — it attaches immediately as <b>{{ .Actor }}</b>.</div>
     </section>
   </aside>
 </div>
@@ -108,8 +107,8 @@ new MutationObserver(() => {
   clearTimeout(timer);
   timer = setTimeout(async () => {
     if (staging.items.length === 0) return;
-    await uploadStaged(staging, {{ t.id }}, () => location.reload());
+    await uploadStaged(staging, {{ .T.ID }}, () => location.reload());
   }, 800);  // debounce: multi-paste settles before one upload+reload pass
 }).observe(zone, { childList: true, subtree: true });
 </script>
-{% endblock %}
+{{end}}

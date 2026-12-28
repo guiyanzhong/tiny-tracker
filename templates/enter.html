@@ -1,15 +1,14 @@
-{% extends "base.html" %}
-{% block content %}
+{{define "content"}}
 <div class="auth-card">
   <div class="auth-brand"><span class="brand-mark">t</span><span><b>tiny-tracker</b><small>ledger-first ticket hub</small></span></div>
   <h1>Enter the hub</h1>
   <p>This hub knows you by your token. Paste it once — this browser remembers it for 90 days.</p>
-  {% if error %}<p class="form-error"><b>{{ error }}</b></p>{% endif %}
+  {{ if .Error }}<p class="form-error"><b>{{ .Error }}</b></p>{{ end }}
   <form method="post" action="/enter">
     <label class="field"><span>Access token</span><input name="token" type="password" required autofocus placeholder="ttk_…"></label>
     <button type="submit">Enter</button>
   </form>
   <p class="meta auth-help">No token? Ask the operator — tokens are minted on the host
-  (<code>python3 tracker.py token-create --actor you</code>), never in the web UI.</p>
+  (<code>tiny-tracker token-create --actor you</code>), never in the web UI.</p>
 </div>
-{% endblock %}
+{{end}}

@@ -35,6 +35,10 @@ type TopoChip struct {
 	// out of Go templates).
 	ShortTitle string // title truncated to 14 runes
 	TitleLong  bool   // title needed truncating
+	// Precomputed rect/text positions inside the node (Python computed these
+	// with template arithmetic; handlers stay thin, templates stay structural).
+	RectX, RectY, RectW float64
+	TextX, TextY        float64
 }
 
 // TopoNode is one state box on the map.
@@ -46,6 +50,9 @@ type TopoNode struct {
 	Row        int
 	Gate       bool   // set by the UI handler: state is a ball gate
 	LedClass   string // set by the UI handler: activity pulse
+	// Precomputed label/led positions (see the TopoChip note).
+	LabelX, LabelY float64
+	LedCX, LedCY   float64
 }
 
 // TopoPath is one edge curve (SVG path data).
@@ -225,7 +232,7 @@ func topoLayout(states []string, edges map[string]map[string]bool, terminal map[
 			if len(chips) > 0 {
 				h += 6
 			}
-			nodes[s] = &TopoNode{
+			n := &TopoNode{
 				State:    s,
 				X:        topoPad + float64(col)*(topoNodeW+topoGapX),
 				Y:        topoPad + float64(row)*rowPitch + float64(i)*rankPitch,
@@ -235,6 +242,15 @@ func topoLayout(states []string, edges map[string]map[string]bool, terminal map[
 				Terminal: terminal[s],
 				Row:      row,
 			}
+			n.LabelX, n.LabelY = n.X+10, n.Y+19
+			n.LedCX, n.LedCY = n.X+n.W-12, n.Y+15
+			for j := range n.Chips {
+				c := &n.Chips[j]
+				c.RectX, c.RectY = n.X+6, n.Y+30+float64(j)*17
+				c.RectW = n.W - 12
+				c.TextX, c.TextY = n.X+11, n.Y+41+float64(j)*17
+			}
+			nodes[s] = n
 		}
 	}
 

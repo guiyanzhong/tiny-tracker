@@ -1,6 +1,5 @@
-{% extends "base.html" %}
-{% block head %}<meta http-equiv="refresh" content="15">{% endblock %}
-{% block content %}
+{{define "head"}}<meta http-equiv="refresh" content="15">{{end}}
+{{define "content"}}
 <header class="page-head compact">
   <div>
     <div class="eyebrow">Live wallboard</div>
@@ -13,33 +12,33 @@
 </header>
 
 <div class="board">
-{% for col in columns %}
-  <section class="col {{ col.classes }}">
-    <h3><span>{{ col.label }}</span><span class="n">{{ col.cards|length }}</span></h3>
-    {% if not col.cards %}<div class="empty">No tickets</div>{% endif %}
-    {% for t in col.cards %}
-    <a class="board-card" href="/t/{{ t.id }}">
-      <span class="board-card-top"><span class="ticket-id">{{ t.display_id }}</span>{% if t.led_class %}<span class="{{ t.led_class }}" title="{{ t.led_title }}"></span>{% endif %}</span>
-      <span class="board-card-title">{{ t.title }}</span>
-      <span class="board-card-meta"><span class="badge {{ t.type }}">{{ t.type }}</span><span>{{ t.priority }} · {{ t.reporter }}</span></span>
-      {% if t.binding_chips %}<span class="board-card-bindings">{% for c in t.binding_chips %}<span class="binding-kv chip">{{ c.key }}={{ c.value }}</span>{% endfor %}</span>{% endif %}
+{{ range .Columns }}
+  <section class="col {{ .Classes }}">
+    <h3><span>{{ .Label }}</span><span class="n">{{ len .Cards }}</span></h3>
+    {{ if not .Cards }}<div class="empty">No tickets</div>{{ end }}
+    {{ range .Cards }}
+    <a class="board-card" href="/t/{{ .ID }}">
+      <span class="board-card-top"><span class="ticket-id">{{ .DisplayID }}</span>{{ if .LedClass }}<span class="{{ .LedClass }}" title="{{ .LedTitle }}"></span>{{ end }}</span>
+      <span class="board-card-title">{{ .Title }}</span>
+      <span class="board-card-meta"><span class="badge {{ .Type }}">{{ .Type }}</span><span>{{ .Priority }} · {{ .Reporter }}</span></span>
+      {{ if .BindingChips }}<span class="board-card-bindings">{{ range .BindingChips }}<span class="binding-kv chip">{{ .Key }}={{ .Value }}</span>{{ end }}</span>{{ end }}
     </a>
-    {% endfor %}
+    {{ end }}
   </section>
-{% endfor %}
-  <section class="col acc-done{% if done %} nonempty{% endif %}">
-    <h3><span>Done</span><span class="n">{{ done|length }}</span></h3>
-    {% if not done %}<div class="empty">No recent closures</div>{% endif %}
-    {% for t in done %}
-    <a class="board-card" href="/t/{{ t.id }}">
-      <span class="board-card-top"><span class="ticket-id">{{ t.display_id }}</span></span>
-      <span class="board-card-title">{{ t.title }}</span>
-      <span class="board-card-meta"><span class="badge {{ t.type }}">{{ t.type }}</span><span>closed · {{ t.state_since[:10] }}</span></span>
+{{ end }}
+  <section class="col acc-done{{ if .Done }} nonempty{{ end }}">
+    <h3><span>Done</span><span class="n">{{ len .Done }}</span></h3>
+    {{ if not .Done }}<div class="empty">No recent closures</div>{{ end }}
+    {{ range .Done }}
+    <a class="board-card" href="/t/{{ .ID }}">
+      <span class="board-card-top"><span class="ticket-id">{{ .DisplayID }}</span></span>
+      <span class="board-card-title">{{ .Title }}</span>
+      <span class="board-card-meta"><span class="badge {{ .Type }}">{{ .Type }}</span><span>closed · {{ .ClosedOn }}</span></span>
     </a>
-    {% endfor %}
+    {{ end }}
   </section>
 </div>
-{% if hidden %}<p class="meta board-note">{{ hidden }} older closed/cancelled tickets — see <a href="/">overview</a></p>{% endif %}
+{{ if .Hidden }}<p class="meta board-note">{{ .Hidden }} older closed/cancelled tickets — see <a href="/">overview</a></p>{{ end }}
 <script>
 // phones: land on the most informative column — but only until the user takes
 // the wheel. The 15s auto-refresh must never yank them back mid-reading:
@@ -56,4 +55,4 @@ if (window.innerWidth <= 720) {
   board.addEventListener('scroll', () => sessionStorage.setItem('tt-board-scroll', board.scrollLeft), { passive: true });
 }
 </script>
-{% endblock %}
+{{end}}

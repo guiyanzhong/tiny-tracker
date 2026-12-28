@@ -1,5 +1,4 @@
-{% extends "base.html" %}
-{% block content %}
+{{define "content"}}
 <header class="page-head">
   <div>
     <div class="eyebrow">Identity</div>
@@ -16,32 +15,33 @@
   <table class="data-table">
     <thead><tr><th>Actor</th><th>Kind</th><th>Role</th><th>Email</th><th>Holds</th></tr></thead>
     <tbody>
-    {% for p in actors %}
+    {{ range .Actors }}
+    {{ $toks := index $.Tokens .Name }}
     <tr>
-      <td><b>{{ p.name }}</b>
-        {% for tok in tokens.get(p.name, []) %}
-        <div class="token-line{% if tok.revoked_at %} revoked{% endif %}">
-          <code>{{ tok.prefix }}…</code> {{ tok.label }}{% if tok.label %} ·{% endif %} {{ tok.created_at[:10] }}{% if tok.revoked_at %} · revoked {{ tok.revoked_at[:10] }}{% endif %}
+      <td><b>{{ .Name }}</b>
+        {{ range $toks }}
+        <div class="token-line{{ if .Revoked }} revoked{{ end }}">
+          <code>{{ .Prefix }}…</code> {{ .Label }}{{ if .Label }} ·{{ end }} {{ .CreatedOn }}{{ if .Revoked }} · revoked {{ .RevokedOn }}{{ end }}
         </div>
-        {% endfor %}
-        {% if not tokens.get(p.name) %}<div class="token-line missing">no token — cannot sign in</div>{% endif %}
+        {{ end }}
+        {{ if not $toks }}<div class="token-line missing">no token — cannot sign in</div>{{ end }}
       </td>
-      <td>{{ p.kind }}</td>
-      <td>{{ p.role }}</td>
-      <td>{% if p.email %}{{ p.email }}{% else %}<span class="meta">—</span>{% endif %}</td>
+      <td>{{ .Kind }}</td>
+      <td>{{ .Role }}</td>
+      <td>{{ if .Email }}{{ .Email }}{{ else }}<span class="meta">—</span>{{ end }}</td>
       <td class="holds-cell">
-        {% for h in p.holds %}
-        <div class="hold-line"><a class="binding-kv chip" href="/?bind={{ h.key }}={{ h.key_value | urlencode }}" title="all tickets with {{ h.key }}={{ h.key_value }}">{{ h.key }}</a> <a href="/t/{{ h.id }}">{{ h.display_id }}</a> <span class="hold-title">{{ h.title[:28] }}</span></div>
-        {% endfor %}
-        {% for b in p.ball %}
-        <div class="hold-line ball"><span class="binding-kv chip ball">ball</span> <a href="/t/{{ b.id }}">{{ b.display_id }}</a> <span class="hold-title">{{ b.title[:28] }}</span></div>
-        {% endfor %}
-        {% if not p.holds and not p.ball %}<span class="meta">—</span>{% endif %}
+        {{ range .Holds }}
+        <div class="hold-line"><a class="binding-kv chip" href="{{ .Href }}" title="all tickets with {{ .Key }}={{ .KeyValue }}">{{ .Key }}</a> <a href="/t/{{ .ID }}">{{ .DisplayID }}</a> <span class="hold-title">{{ .TitleShort }}</span></div>
+        {{ end }}
+        {{ range .Ball }}
+        <div class="hold-line ball"><span class="binding-kv chip ball">ball</span> <a href="/t/{{ .ID }}">{{ .DisplayID }}</a> <span class="hold-title">{{ .TitleShort }}</span></div>
+        {{ end }}
+        {{ if and (not .Holds) (not .Ball) }}<span class="meta">—</span>{{ end }}
       </td>
     </tr>
-    {% endfor %}
+    {{ end }}
     </tbody>
   </table>
   </div>
 </div>
-{% endblock %}
+{{end}}

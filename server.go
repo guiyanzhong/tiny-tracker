@@ -222,6 +222,9 @@ func (s *Server) routes() http.Handler {
 	// static assets — embedded, the only other open door
 	mux.HandleFunc("GET /static/{path...}", s.serveStatic)
 
+	// server-rendered UI (ui.go)
+	s.registerUIRoutes(mux)
+
 	return s.tokenGate(mux)
 }
 

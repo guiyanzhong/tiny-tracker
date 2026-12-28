@@ -1,5 +1,4 @@
-{% extends "base.html" %}
-{% block content %}
+{{define "content"}}
 <header class="page-head">
   <div>
     <div class="eyebrow">Error</div>
@@ -7,7 +6,7 @@
   </div>
 </header>
 <div class="panel error-panel">
-  <p>{{ message }}</p>
-  {% if back %}<a class="btn ghost" href="{{ back }}">Go back</a>{% endif %}
+  <p>{{ .Message }}</p>
+  {{ if .Back }}<a class="btn ghost" href="{{ .Back }}">Go back</a>{{ end }}
 </div>
-{% endblock %}
+{{end}}

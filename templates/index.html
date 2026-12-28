@@ -1,5 +1,4 @@
-{% extends "base.html" %}
-{% block content %}
+{{define "content"}}
 <header class="page-head">
   <div>
     <div class="eyebrow">Pipeline overview</div>
@@ -11,49 +10,49 @@
   </div>
 </header>
 
-{% if bind_filters %}
+{{ if .BindFilters }}
 <div class="notice filter-note">Filtered by
-  {% for f in bind_filters %}<span class="binding-kv chip">{{ f.key }}{% if f.value %}={{ f.value }}{% endif %}</span>{% endfor %}
+  {{ range .BindFilters }}<span class="binding-kv chip">{{ .Key }}{{ if .HasValue }}={{ .Value }}{{ end }}</span>{{ end }}
   — <a href="/">clear</a>
 </div>
-{% endif %}
+{{ end }}
 
-{% if not groups %}
-{% if bind_filters %}
+{{ if not .Groups }}
+{{ if .BindFilters }}
 <div class="panel empty-state">
   <b>Nothing matches.</b>
   <p>No open ticket carries these bindings — <a href="/">clear the filter</a> to see everything.</p>
 </div>
-{% else %}
+{{ else }}
 <div class="panel empty-state">
   <b>No tickets yet.</b>
   <p>The ledger is blank. File the first observable problem, feature, or task.</p>
   <a class="btn primary" href="/new">Create ticket</a>
 </div>
-{% endif %}
-{% endif %}
+{{ end }}
+{{ end }}
 
-{% for g in groups %}
+{{ range .Groups }}
 <section class="grouping">
   <div class="section-head">
-    <h2>{{ g.label }}</h2>
-    <span class="count-pill">{{ g.tickets|length }}</span>
+    <h2>{{ .Label }}</h2>
+    <span class="count-pill">{{ len .Tickets }}</span>
   </div>
   <div class="panel ticket-list">
-    {% for t in g.tickets %}
-    <a class="ticket-row" href="/t/{{ t.id }}">
-      <span class="ticket-id">{{ t.display_id }}</span>
+    {{ range .Tickets }}
+    <a class="ticket-row" href="/t/{{ .ID }}">
+      <span class="ticket-id">{{ .DisplayID }}</span>
       <span class="ticket-main">
-        <span class="ticket-title">{{ t.title }}</span>
-        <span class="ticket-sub">{{ t.reporter }} · {{ t.priority }} · {{ t.created_at[:16].replace('T', ' ') }}
-          {% if t.binding_chips %}{% for c in t.binding_chips %}<span class="binding-kv chip">{{ c.key }}={{ c.value }}</span>{% endfor %}{% endif %}
+        <span class="ticket-title">{{ .Title }}</span>
+        <span class="ticket-sub">{{ .Reporter }} · {{ .Priority }} · {{ .CreatedShort }}
+          {{ if .BindingChips }}{{ range .BindingChips }}<span class="binding-kv chip">{{ .Key }}={{ .Value }}</span>{{ end }}{{ end }}
         </span>
       </span>
-      <span class="badge {{ t.type }}">{{ t.type }}</span>
-      <span class="state-pill st-{{ t.state }}">{{ t.state }}</span>
+      <span class="badge {{ .Type }}">{{ .Type }}</span>
+      <span class="state-pill st-{{ .State }}">{{ .State }}</span>
     </a>
-    {% endfor %}
+    {{ end }}
   </div>
 </section>
-{% endfor %}
-{% endblock %}
+{{ end }}
+{{end}}

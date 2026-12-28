@@ -1,6 +1,5 @@
-{% extends "base.html" %}
-{% block head %}<meta http-equiv="refresh" content="90">{% endblock %}
-{% block content %}
+{{define "head"}}<meta http-equiv="refresh" content="90">{{end}}
+{{define "content"}}
 <header class="page-head compact">
   <div>
     <div class="eyebrow">Workflow map</div>
@@ -19,24 +18,24 @@
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#e11d48"/>
     </marker>
   </defs>
-  {% for p in paths %}
-  <path d="{{ p.d }}" fill="none" class="topo-edge{% if p.backward %} topo-back{% endif %}"
-        marker-end="url(#{% if p.backward %}arrb{% else %}arr{% endif %})"/>
-  {% endfor %}
-  {% for n in nodes.values() %}
-  <g class="topo-node{% if n.gate %} topo-gate{% endif %}{% if n.terminal %} topo-term{% endif %}">
-    <rect x="{{ n.x }}" y="{{ n.y }}" width="{{ n.w }}" height="{{ n.h }}" rx="9"/>
-    <text x="{{ n.x + 10 }}" y="{{ n.y + 19 }}" class="topo-label">{{ n.state }}</text>
-    {% if n.led_class %}<circle cx="{{ n.x + n.w - 12 }}" cy="{{ n.y + 15 }}" r="5" class="{{ n.led_class }}"/>{% endif %}
-    {% for t in n.chips %}
-    <a href="/t/{{ t.id }}">
-      <rect x="{{ n.x + 6 }}" y="{{ n.y + 30 + loop.index0 * 17 }}" width="{{ n.w - 12 }}" height="14" rx="4" class="topo-rowbg chip-{{ t.type }}"/>
-      <text x="{{ n.x + 11 }}" y="{{ n.y + 41 + loop.index0 * 17 }}" class="topo-rowtext"><tspan class="topo-tid">{{ t.display_id }}</tspan> {{ t.title[:14] }}{% if t.title|length > 14 %}…{% endif %}</text>
-      <title>{{ t.display_id }} {{ t.title }}</title>
+  {{ range .Paths }}
+  <path d="{{ .D }}" fill="none" class="topo-edge{{ if .Backward }} topo-back{{ end }}"
+        marker-end="url(#{{ if .Backward }}arrb{{ else }}arr{{ end }})"/>
+  {{ end }}
+  {{ range .Nodes }}
+  <g class="topo-node{{ if .Gate }} topo-gate{{ end }}{{ if .Terminal }} topo-term{{ end }}">
+    <rect x="{{ .X }}" y="{{ .Y }}" width="{{ .W }}" height="{{ .H }}" rx="9"/>
+    <text x="{{ .LabelX }}" y="{{ .LabelY }}" class="topo-label">{{ .State }}</text>
+    {{ if .LedClass }}<circle cx="{{ .LedCX }}" cy="{{ .LedCY }}" r="5" class="{{ .LedClass }}"/>{{ end }}
+    {{ range .Chips }}
+    <a href="/t/{{ .ID }}">
+      <rect x="{{ .RectX }}" y="{{ .RectY }}" width="{{ .RectW }}" height="14" rx="4" class="topo-rowbg chip-{{ .Type }}"/>
+      <text x="{{ .TextX }}" y="{{ .TextY }}" class="topo-rowtext"><tspan class="topo-tid">{{ .DisplayID }}</tspan> {{ .ShortTitle }}{{ if .TitleLong }}…{{ end }}</text>
+      <title>{{ .DisplayID }} {{ .Title }}</title>
     </a>
-    {% endfor %}
+    {{ end }}
   </g>
-  {% endfor %}
+  {{ end }}
 </svg>
 <div class="topo-legend">
   <svg width="34" height="8" style="vertical-align:middle"><line x1="0" y1="4" x2="28" y2="4" stroke="var(--meta)" stroke-width="1.6"/><path d="M 28 0 L 34 4 L 28 8 z" fill="var(--meta)"/></svg> forward
@@ -53,7 +52,7 @@
 (function () {
   const svg = document.getElementById('topoSvg');
   const wrap = document.getElementById('topo-wrap');
-  const MAP_W = {{ width }}, MAP_H = {{ height }};
+  const MAP_W = {{ .Width }}, MAP_H = {{ .Height }};
   const vb = { x: 0, y: 0, w: MAP_W, h: MAP_H };
   function apply() {
     const M = 60;
@@ -146,4 +145,4 @@
   }));
 })();
 </script>
-{% endblock %}
+{{end}}

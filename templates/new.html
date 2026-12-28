@@ -1,5 +1,4 @@
-{% extends "base.html" %}
-{% block content %}
+{{define "content"}}
 <header class="page-head">
   <div>
     <div class="eyebrow">Intake</div>
@@ -13,7 +12,7 @@
   <label class="field"><span>Type</span><select name="type"><option>bug</option><option>feature</option><option>task</option></select></label>
   <label class="field"><span>Priority</span><select name="priority"><option>P0</option><option selected>P1</option><option>P2</option></select></label>
   <label class="field span2"><span>Title</span><input name="title" required placeholder="What is broken, missing, or needed?"></label>
-  <label class="field"><span>Reporter</span><input name="reporter" required value="{{ actor }}"></label>
+  <label class="field"><span>Reporter</span><input name="reporter" required value="{{ .Actor }}"></label>
   <label class="field"><span>System / module</span><input name="system" placeholder="web ui, api, worker…"></label>
   <label class="field span2"><span>Environment</span><input name="environment" placeholder="browser, account role, device…"></label>
   <label class="field span2"><span>Phenomenon / expectation (verbatim)</span><textarea name="body" rows="4" placeholder="What did you observe? What did you expect instead?"></textarea></label>
@@ -41,4 +40,4 @@ document.getElementById('newform').addEventListener('submit', async ev => {
   uploadStaged(staging, id, () => { location.href = '/t/' + id; });
 });
 </script>
-{% endblock %}
+{{end}}
