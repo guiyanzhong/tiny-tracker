@@ -870,3 +870,15 @@ svg .led.agent { fill: #f59e0b; }
   font-weight: 650;
 }
 .filter-note a.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* non-meeting tickets: human comments get their own air + a faint card,
+   while mechanical events (create/transition/binding/retype/attachment)
+   keep the compact timeline rhythm. */
+.timeline-panel .evt.evt-comment { padding: 16px 0 16px 22px; }
+.timeline-panel .evt.evt-comment .cmt {
+  background: var(--prebg);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+.timeline-panel .evt.evt-comment .cmt > :first-child { margin-top: 0; }
+.timeline-panel .evt.evt-comment .cmt > :last-child { margin-bottom: 0; }

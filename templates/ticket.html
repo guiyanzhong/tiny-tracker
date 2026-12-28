@@ -68,7 +68,7 @@
         <div class="bubble">{{ .HTML }}</div>
       </div>
       {{ else }}
-      <div class="evt"><div class="meta">{{ .TsShort }} · {{ .Actor }} ({{ .ActorKind }})</div>{{ .HTML }}</div>
+      <div class="evt evt-{{ .Kind }}"><div class="meta">{{ .TsShort }} · {{ .Actor }} ({{ .ActorKind }})</div>{{ .HTML }}</div>
       {{ end }}
       {{ end }}
     </section>

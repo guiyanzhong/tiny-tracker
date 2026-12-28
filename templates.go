@@ -236,6 +236,7 @@ type eventView struct {
 	TsShort   string
 	Actor     string
 	ActorKind string
+	Kind      string
 	Mine      bool
 	HTML      template.HTML
 }

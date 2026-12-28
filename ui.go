@@ -470,7 +470,7 @@ func (s *Server) uiTicket(w http.ResponseWriter, r *http.Request) {
 	for _, e := range t.Events {
 		p.Events = append(p.Events, eventView{
 			TsShort: tsShort(e.Ts), Actor: e.Actor, ActorKind: e.ActorKind,
-			Mine: e.Actor == who.Name,
+			Kind: e.Kind, Mine: e.Actor == who.Name,
 			HTML: renderEventHTML(e),
 		})
 	}
