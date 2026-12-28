@@ -10,6 +10,15 @@
   </div>
 </header>
 
+<div class="notice filter-note">Type:
+  <a href="/"{{ if not .TypeFilter }} class="chip active"{{ end }}>all</a>
+  <a href="/?type=meeting"{{ if eq .TypeFilter "meeting" }} class="chip active"{{ end }}>meeting</a>
+  <a href="/?type=task"{{ if eq .TypeFilter "task" }} class="chip active"{{ end }}>task</a>
+  <a href="/?type=bug"{{ if eq .TypeFilter "bug" }} class="chip active"{{ end }}>bug</a>
+  <a href="/?type=feature"{{ if eq .TypeFilter "feature" }} class="chip active"{{ end }}>feature</a>
+  {{ if .TypeFilter }}· filtered by <b>{{ .TypeFilter }}</b>{{ end }}
+</div>
+
 {{ if .BindFilters }}
 <div class="notice filter-note">Filtered by
   {{ range .BindFilters }}<span class="binding-kv chip">{{ .Key }}{{ if .HasValue }}={{ .Value }}{{ end }}</span>{{ end }}
@@ -26,7 +35,7 @@
 {{ else }}
 <div class="panel empty-state">
   <b>No tickets yet.</b>
-  <p>The ledger is blank. File the first observable problem, feature, or task.</p>
+  <p>The ledger is blank. File the first observable problem, feature, task, or meeting.</p>
   <a class="btn primary" href="/new">Create ticket</a>
 </div>
 {{ end }}

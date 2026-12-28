@@ -75,7 +75,7 @@ func ticketRowOf(t Ticket, kvs map[string]string) ticketView {
 
 func (s *Server) uiIndex(w http.ResponseWriter, r *http.Request) {
 	who := actorOf(r)
-	tickets, err := ListTickets(s.DB, "", "")
+	tickets, err := ListTickets(s.DB, "", r.URL.Query().Get("type"))
 	if err != nil {
 		s.renderError(w, 500, err.Error(), "")
 		return
@@ -85,7 +85,7 @@ func (s *Server) uiIndex(w http.ResponseWriter, r *http.Request) {
 		s.renderError(w, 500, err.Error(), "")
 		return
 	}
-	p := &indexPage{baseCtx: newBaseCtx("list", who)}
+	p := &indexPage{baseCtx: newBaseCtx("list", who), TypeFilter: r.URL.Query().Get("type")}
 	for _, b := range r.URL.Query()["bind"] {
 		key, value, hasValue := parseBindSpec(b)
 		if key != "" {
@@ -129,7 +129,7 @@ func (s *Server) uiIndex(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) uiBoard(w http.ResponseWriter, r *http.Request) {
 	who := actorOf(r)
-	allt, err := ListTickets(s.DB, "", "")
+	allt, err := ListTickets(s.DB, "", r.URL.Query().Get("type"))
 	if err != nil {
 		s.renderError(w, 500, err.Error(), "")
 		return
@@ -362,6 +362,12 @@ func renderEventHTML(e Event) template.HTML {
 		return template.HTML(out)
 	case "comment":
 		return renderComment(str(e.Value))
+	case "retype":
+		out := htmlEsc(str(e.FromState)) + " → <b>" + htmlEsc(str(e.ToState)) + "</b>"
+		if v := str(e.Value); v != "" {
+			out += " — " + htmlEsc(v)
+		}
+		return template.HTML("retyped " + out)
 	case "binding":
 		return template.HTML("bound <code>" + htmlEsc(str(e.Key)) + "</code> = <code>" + htmlEsc(str(e.Value)) + "</code>")
 	case "attachment":
@@ -459,9 +465,11 @@ func (s *Server) uiTicket(w http.ResponseWriter, r *http.Request) {
 			p.Moves = append(p.Moves, moveView{State: n, Terminal: n == "cancelled"})
 		}
 	}
+	p.IsMeeting = t.Type == "meeting"
 	for _, e := range t.Events {
 		p.Events = append(p.Events, eventView{
 			TsShort: tsShort(e.Ts), Actor: e.Actor, ActorKind: e.ActorKind,
+			Mine: e.Actor == who.Name,
 			HTML: renderEventHTML(e),
 		})
 	}

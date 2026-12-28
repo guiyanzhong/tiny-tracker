@@ -431,3 +431,88 @@ func TestBallInCourtResolution(t *testing.T) {
 		t.Fatalf("waiting on bob = %v, want [%d]", ids, tid)
 	}
 }
+
+// --- meeting type + retype (2026-12-29) ---
+
+func TestMeetingTypeCreate(t *testing.T) {
+	db := newTestDB(t)
+	tid := mk(t, db, func(in *NewTicket) { in.Type = "meeting"; in.Title = "12-28 review" })
+	got, err := GetTicket(db, tid)
+	ok(t, err)
+	if got.Type != "meeting" {
+		t.Fatalf("type = %q, want meeting", got.Type)
+	}
+	if got.State != "new" {
+		t.Fatalf("state = %q, want new", got.State)
+	}
+}
+
+func TestCreateRejectsUnknownType(t *testing.T) {
+	db := newTestDB(t)
+	_, err := CreateTicket(db, NewTicket{Type: "chat", Title: "x", Reporter: "alice"})
+	wantTrackerError(t, err)
+}
+
+func TestRetypeAppendsEventAndKeepsHistory(t *testing.T) {
+	db := newTestDB(t)
+	tid := mk(t, db) // bug
+	ok(t, Retype(db, tid, "meeting", "alice", "human", "it is a thread"))
+	got, err := GetTicket(db, tid)
+	ok(t, err)
+	if got.Type != "meeting" {
+		t.Fatalf("type = %q, want meeting", got.Type)
+	}
+	var retypeEvents int
+	for _, e := range got.Events {
+		if e.Kind == "retype" {
+			retypeEvents++
+			if e.FromState == nil || *e.FromState != "bug" {
+				t.Fatalf("retype from_state = %v, want bug", e.FromState)
+			}
+			if e.ToState == nil || *e.ToState != "meeting" {
+				t.Fatalf("retype to_state = %v, want meeting", e.ToState)
+			}
+			if e.Value == nil || *e.Value != "it is a thread" {
+				t.Fatalf("retype note = %v", e.Value)
+			}
+		}
+	}
+	if retypeEvents != 1 {
+		t.Fatalf("retype events = %d, want 1", retypeEvents)
+	}
+	// same-type retype is rejected (the log stays signal)
+	wantTrackerError(t, Retype(db, tid, "meeting", "alice", "human", ""))
+}
+
+func TestMigrateSchemaAddsMeetingToOldDB(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "old.db")
+	// build the pre-meeting schema, seed one ticket + one event, then InitDB
+	db, err := openDB(p)
+	ok(t, err)
+	oldSchema := strings.Replace(schema, "'bug', 'feature', 'task', 'meeting'", "'bug', 'feature', 'task'", 1)
+	oldSchema = strings.Replace(oldSchema, "'create', 'transition', 'comment', 'binding', 'attachment', 'retype'", "'create', 'transition', 'comment', 'binding', 'attachment'", 1)
+	_, err = db.Exec(oldSchema)
+	ok(t, err)
+	_, err = db.Exec(`INSERT INTO tickets (type,title,reporter,created_at) VALUES ('task','legacy one','alice','2026-12-01T00:00:00')`)
+	ok(t, err)
+	_, err = db.Exec(`INSERT INTO events (ticket_id,ts,actor,actor_kind,kind) VALUES (1,'2026-12-01T00:00:00','alice','human','create')`)
+	ok(t, err)
+	db.Close()
+
+	ok(t, InitDB(p)) // migrate
+
+	db2, err := openDB(p)
+	ok(t, err)
+	defer db2.Close()
+	var n int
+	if err := db2.QueryRow("SELECT count(*) FROM tickets").Scan(&n); err != nil || n != 1 {
+		t.Fatalf("tickets after migrate = %d (err %v), want 1", n, err)
+	}
+	if err := db2.QueryRow("SELECT count(*) FROM events").Scan(&n); err != nil || n != 1 {
+		t.Fatalf("events after migrate = %d (err %v), want 1", n, err)
+	}
+	if _, err := db2.Exec(`INSERT INTO tickets (type,title,reporter,created_at) VALUES ('meeting','new one','alice','2026-12-29T00:00:00')`); err != nil {
+		t.Fatalf("meeting type still rejected after migrate: %v", err)
+	}
+}

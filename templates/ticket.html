@@ -59,10 +59,17 @@
       {{ end }}
     </section>
 
-    <section class="panel timeline-panel">
-      <div class="section-head"><h2>Timeline</h2><span class="count-pill">{{ len .Events }}</span></div>
+    <section class="panel timeline-panel{{ if .IsMeeting }} chat-thread{{ end }}">
+      <div class="section-head"><h2>{{ if .IsMeeting }}Chat{{ else }}Timeline{{ end }}</h2><span class="count-pill">{{ len .Events }}</span></div>
       {{ range .Events }}
+      {{ if $.IsMeeting }}
+      <div class="bubble-row{{ if .Mine }} mine{{ end }}">
+        <div class="bubble-meta">{{ .Actor }} · {{ .TsShort }}</div>
+        <div class="bubble">{{ .HTML }}</div>
+      </div>
+      {{ else }}
       <div class="evt"><div class="meta">{{ .TsShort }} · {{ .Actor }} ({{ .ActorKind }})</div>{{ .HTML }}</div>
+      {{ end }}
       {{ end }}
     </section>
   </div>

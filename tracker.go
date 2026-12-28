@@ -62,7 +62,7 @@ func pyList(items []string) string {
 const schema = `
 CREATE TABLE IF NOT EXISTS tickets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    type TEXT NOT NULL CHECK (type IN ('bug', 'feature', 'task')),
+    type TEXT NOT NULL CHECK (type IN ('bug', 'feature', 'task', 'meeting')),
     title TEXT NOT NULL,
     priority TEXT NOT NULL DEFAULT 'P1' CHECK (priority IN ('P0', 'P1', 'P2')),
     reporter TEXT NOT NULL,
@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS events (
     ts TEXT NOT NULL,
     actor TEXT NOT NULL,
     actor_kind TEXT NOT NULL CHECK (actor_kind IN ('human', 'agent', 'system')),
-    kind TEXT NOT NULL CHECK (kind IN ('create', 'transition', 'comment', 'binding', 'attachment')),
+    kind TEXT NOT NULL CHECK (kind IN ('create', 'transition', 'comment', 'binding', 'attachment', 'retype')),
     from_state TEXT,
     to_state TEXT,
     key TEXT,
@@ -298,10 +298,107 @@ func InitDB(path string) error {
 		return err
 	}
 	UseWorkflow(states, edges, terminal)
-	return withDB(path, func(db *sql.DB) error {
+	if err := withDB(path, func(db *sql.DB) error {
 		_, err := db.Exec(schema)
 		return err
-	})
+	}); err != nil {
+		return err
+	}
+	return migrateSchema(abs)
+}
+
+// migrateSchema brings an older database up to the current CHECK constraints.
+// SQLite cannot ALTER a CHECK constraint, so the affected tables are rebuilt
+// (create → copy → drop → rename) in one transaction on a dedicated
+// connection with foreign keys off. Idempotent: a current DB is left alone.
+func migrateSchema(dbPath string) error {
+	db, err := openDB(dbPath)
+	if err != nil {
+		return err
+	}
+	var tsql, esql string
+	if err := db.QueryRow("SELECT sql FROM sqlite_master WHERE type='table' AND name='tickets'").Scan(&tsql); err != nil {
+		db.Close()
+		return err
+	}
+	if err := db.QueryRow("SELECT sql FROM sqlite_master WHERE type='table' AND name='events'").Scan(&esql); err != nil {
+		db.Close()
+		return err
+	}
+	db.Close()
+	needTickets := !strings.Contains(tsql, "'meeting'")
+	needEvents := !strings.Contains(esql, "'retype'")
+	if !needTickets && !needEvents {
+		return nil
+	}
+	db2, err := sql.Open("sqlite", strings.Replace(sqliteDSN(dbPath), "_pragma=foreign_keys(1)", "_pragma=foreign_keys(0)", 1))
+	if err != nil {
+		return err
+	}
+	defer db2.Close()
+	tx, err := db2.Begin()
+	if err != nil {
+		return err
+	}
+	rollback := func(e error) error {
+		_ = tx.Rollback()
+		return e
+	}
+	if needTickets {
+		stmts := []string{
+			`CREATE TABLE tickets_new (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    type TEXT NOT NULL CHECK (type IN ('bug', 'feature', 'task', 'meeting')),
+    title TEXT NOT NULL,
+    priority TEXT NOT NULL DEFAULT 'P1' CHECK (priority IN ('P0', 'P1', 'P2')),
+    reporter TEXT NOT NULL,
+    system TEXT NOT NULL DEFAULT '',
+    environment TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL DEFAULT '',
+    repro TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT 'new',
+    created_at TEXT NOT NULL
+)`,
+			`INSERT INTO tickets_new (id, type, title, priority, reporter, system, environment, body, repro, state, created_at)
+SELECT id, type, title, priority, reporter, system, environment, body, repro, state, created_at FROM tickets`,
+			`DROP TABLE tickets`,
+			`ALTER TABLE tickets_new RENAME TO tickets`,
+			`CREATE INDEX IF NOT EXISTS idx_tickets_state ON tickets(state)`,
+		}
+		for _, q := range stmts {
+			if _, err := tx.Exec(q); err != nil {
+				return rollback(err)
+			}
+		}
+	}
+	if needEvents {
+		stmts := []string{
+			`CREATE TABLE events_new (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_id INTEGER NOT NULL REFERENCES tickets(id),
+    ts TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    actor_kind TEXT NOT NULL CHECK (actor_kind IN ('human', 'agent', 'system')),
+    kind TEXT NOT NULL CHECK (kind IN ('create', 'transition', 'comment', 'binding', 'attachment', 'retype')),
+    from_state TEXT,
+    to_state TEXT,
+    key TEXT,
+    value TEXT,
+    payload TEXT NOT NULL DEFAULT '{}'
+)`,
+			`INSERT INTO events_new (id, ticket_id, ts, actor, actor_kind, kind, from_state, to_state, key, value, payload)
+SELECT id, ticket_id, ts, actor, actor_kind, kind, from_state, to_state, key, value, payload FROM events`,
+			`DROP TABLE events`,
+			`ALTER TABLE events_new RENAME TO events`,
+			`CREATE INDEX IF NOT EXISTS idx_events_ticket ON events(ticket_id, id)`,
+		}
+		for _, q := range stmts {
+			if _, err := tx.Exec(q); err != nil {
+				return rollback(err)
+			}
+		}
+	}
+	return tx.Commit()
 }
 
 // createEventPayload keeps Python's insertion order for the create payload.
@@ -366,10 +463,49 @@ type NewTicket struct {
 	ActorKind   string
 }
 
+// knownTicketType reports whether t is a type the ledger accepts.
+// 'meeting' is a thread whose timeline reads like a conversation.
+func knownTicketType(t string) bool {
+	switch t {
+	case "bug", "feature", "task", "meeting":
+		return true
+	}
+	return false
+}
+
+// Retype changes a ticket's type and records the change as a 'retype' event
+// (the ledger never rewrites history: from_state/to_state carry old/new type).
+func Retype(dbPath string, ticketID int64, toType, actor, actorKind, note string) error {
+	if !knownTicketType(toType) {
+		return TrackerError(fmt.Sprintf("type must be bug/feature/task/meeting, got %s", pyRepr(toType)))
+	}
+	return withTx(dbPath, func(tx *sql.Tx) error {
+		row, err := ticketRow(tx, ticketID)
+		if err != nil {
+			return err
+		}
+		from := row.Type
+		if from == toType {
+			return TrackerError(fmt.Sprintf("ticket is already type %s", pyRepr(toType)))
+		}
+		note = strings.TrimSpace(note)
+		var noteVal *string
+		if note != "" {
+			noteVal = &note
+		}
+		if _, err := appendEvent(tx, ticketID, actor, actorKind, "retype",
+			&from, &toType, nil, noteVal, nil); err != nil {
+			return err
+		}
+		_, err = tx.Exec("UPDATE tickets SET type = ? WHERE id = ?", toType, ticketID)
+		return err
+	})
+}
+
 // CreateTicket inserts the ticket (state 'new') and appends its create event.
 func CreateTicket(dbPath string, in NewTicket) (int64, error) {
-	if in.Type != "bug" && in.Type != "feature" && in.Type != "task" {
-		return 0, TrackerError(fmt.Sprintf("type must be bug/feature/task, got %s", pyRepr(in.Type)))
+	if !knownTicketType(in.Type) {
+		return 0, TrackerError(fmt.Sprintf("type must be bug/feature/task/meeting, got %s", pyRepr(in.Type)))
 	}
 	title := strings.TrimSpace(in.Title)
 	if title == "" {

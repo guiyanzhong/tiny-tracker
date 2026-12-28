@@ -69,6 +69,13 @@ ticket page — images stage as thumbnails, upload after creation (or immediatel
 the ticket page), and render inline in the timeline. The upload endpoint takes
 raw bytes directly — multipart is the wrong shape for paste-upload.
 
+Ticket `type` is one of `bug`, `feature`, `task`, `meeting`. `meeting` is an
+open-ended thread whose timeline renders as a chat (left/right bubbles) —
+the same ledger, just a different reading of it. The type can be changed
+later without losing history: `POST /api/tickets/<id>/type {"to_type":
+"meeting", "note": "..."}` appends a `retype` event carrying the old and new
+type; the ledger keeps both.
+
 `GET /api/meta` returns the full state machine, legal edges, and actor kinds —
 agents read it instead of guessing the workflow.
 

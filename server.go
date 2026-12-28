@@ -216,6 +216,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /api/tickets/{ticket_id}/transition", s.apiTransition)
 	mux.HandleFunc("POST /api/tickets/{ticket_id}/comment", s.apiComment)
 	mux.HandleFunc("POST /api/tickets/{ticket_id}/binding", s.apiBind)
+	mux.HandleFunc("POST /api/tickets/{ticket_id}/type", s.apiRetype)
 	mux.HandleFunc("POST /api/tickets/{ticket_id}/attachments", s.apiUploadAttachment)
 	mux.HandleFunc("GET /api/attachments/{stored}", s.apiGetAttachment)
 
@@ -409,6 +410,23 @@ func (s *Server) apiComment(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]bool{"ok": true})
 }
 
+func (s *Server) apiRetype(w http.ResponseWriter, r *http.Request) {
+	tid, ok := pathTicketID(w, r)
+	if !ok {
+		return
+	}
+	d, okBody := readJSONBody(w, r)
+	if !okBody {
+		return
+	}
+	who := actorOf(r)
+	if err := Retype(s.DB, tid, d.str("to_type", ""), who.Name, who.Kind, d.str("note", "")); err != nil {
+		trackerHTTPError(w, err, false)
+		return
+	}
+	writeJSON(w, 200, map[string]bool{"ok": true})
+}
+
 func (s *Server) apiBind(w http.ResponseWriter, r *http.Request) {
 	tid, ok := pathTicketID(w, r)
 	if !ok {
@@ -527,11 +545,12 @@ func (s *Server) apiMeta(w http.ResponseWriter, r *http.Request) {
 	}
 	sortStrings(termList)
 	writeJSON(w, 200, map[string]any{
-		"states":      WorkflowStates(),
-		"edges":       sortedEdges,
-		"actor_kinds": []string{"human", "agent", "system"},
-		"terminal":    termList,
-		"ball_gates":  BallMap(),
+		"states":       WorkflowStates(),
+		"edges":        sortedEdges,
+		"actor_kinds":  []string{"human", "agent", "system"},
+		"ticket_types": []string{"bug", "feature", "task", "meeting"},
+		"terminal":     termList,
+		"ball_gates":   BallMap(),
 	})
 }
 

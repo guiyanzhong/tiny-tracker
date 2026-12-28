@@ -124,6 +124,7 @@ type ticketGroup struct {
 
 type indexPage struct {
 	baseCtx
+	TypeFilter  string
 	BindFilters []bindFilter
 	Groups      []ticketGroup
 }
@@ -235,6 +236,7 @@ type eventView struct {
 	TsShort   string
 	Actor     string
 	ActorKind string
+	Mine      bool
 	HTML      template.HTML
 }
 
@@ -242,6 +244,7 @@ type ticketPage struct {
 	baseCtx
 	T            ticketDetailView
 	Terminal     bool
+	IsMeeting    bool
 	BindingChips []bindingChipView
 	Moves        []moveView
 	Events       []eventView
