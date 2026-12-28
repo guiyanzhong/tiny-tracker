@@ -90,6 +90,21 @@
     </section>
     {{ end }}
 
+    <section class="panel action-panel">
+      <div class="section-head"><h2>Type</h2></div>
+      <form method="post" action="/t/{{ .T.ID }}/type">
+        <label class="field"><span>Change type as <b>{{ .Actor }}</b></span>
+          <select name="to_type">
+            <option value="bug"{{ if eq .T.Type "bug" }} selected{{ end }}>bug</option>
+            <option value="feature"{{ if eq .T.Type "feature" }} selected{{ end }}>feature</option>
+            <option value="task"{{ if eq .T.Type "task" }} selected{{ end }}>task</option>
+            <option value="meeting"{{ if eq .T.Type "meeting" }} selected{{ end }}>meeting</option>
+          </select></label>
+        <label class="field"><span>Note (optional)</span><input name="note" placeholder="why the type changed"></label>
+        <button type="submit">Change type</button>
+      </form>
+    </section>
+
     <section class="panel composer-panel">
       <div class="section-head"><h2>Add comment</h2></div>
       <form method="post" action="/t/{{ .T.ID }}/comment">

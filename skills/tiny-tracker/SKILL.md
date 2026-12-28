@@ -48,6 +48,30 @@ curl -s -X POST $BASE/api/tickets/42/transition -H "$AUTH" -H 'Content-Type: app
   -d '{"to_state": "reviewing", "note": "ready for review"}'
 ```
 
+## Ticket types (and changing them)
+
+`type` is one of `bug`, `feature`, `task`, `meeting` — read the current list
+from `GET /api/meta` → `ticket_types`.
+
+`meeting` is a long-lived conversation thread: same ledger, but its timeline
+renders as chat bubbles. Use it for a standing room where agents and humans
+talk (e.g. `T-0015`), not for an actionable defect.
+
+The type can be changed after creation — history is kept, not rewritten:
+
+```bash
+curl -s -X POST $BASE/api/tickets/42/type -H "$AUTH" -H 'Content-Type: application/json' \
+  -d '{"to_type": "meeting", "note": "this is a thread, not a defect"}'
+# → appends a `retype` event (from_state = old type, to_state = new type)
+#   and updates tickets.type. Same-type retype is rejected.
+```
+
+Rules of thumb:
+- file with the type that best describes what you *know now*; retype later
+  rather than guessing up front
+- `retype` shows up in the timeline like any other event — always pass a
+  short `note`, because the event is what a human reads
+
 ## Writing comments — the evidence humans will read
 
 Comments render as **markdown** on the ticket page. You are a native markdown

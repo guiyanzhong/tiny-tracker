@@ -55,6 +55,7 @@ func (s *Server) registerUIRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /t/{ticket_id}/move", s.uiMove)
 	mux.HandleFunc("POST /t/{ticket_id}/comment", s.uiCommentPost)
 	mux.HandleFunc("POST /t/{ticket_id}/bind", s.uiBind)
+	mux.HandleFunc("POST /t/{ticket_id}/type", s.uiRetype)
 }
 
 func ticketRowOf(t Ticket, kvs map[string]string) ticketView {
@@ -506,6 +507,29 @@ func (s *Server) uiBind(w http.ResponseWriter, r *http.Request) {
 	}
 	who := actorOf(r)
 	if err := Bind(s.DB, tid, r.PostFormValue("key"), r.PostFormValue("value"), who.Name, who.Kind); err != nil {
+		s.renderError(w, 400, err.Error(), fmt.Sprintf("/t/%d", tid))
+		return
+	}
+	http.Redirect(w, r, fmt.Sprintf("/t/%d", tid), http.StatusSeeOther)
+}
+
+func (s *Server) uiRetype(w http.ResponseWriter, r *http.Request) {
+	tid, ok := pathTicketID(w, r)
+	if !ok {
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		s.renderError(w, 400, "bad form", fmt.Sprintf("/t/%d", tid))
+		return
+	}
+	who := actorOf(r)
+	toType := r.PostFormValue("to_type")
+	// no change requested → just go back (the form always posts the select)
+	if cur, err := GetTicket(s.DB, tid); err == nil && cur.Type == toType {
+		http.Redirect(w, r, fmt.Sprintf("/t/%d", tid), http.StatusSeeOther)
+		return
+	}
+	if err := Retype(s.DB, tid, toType, who.Name, who.Kind, r.PostFormValue("note")); err != nil {
 		s.renderError(w, 400, err.Error(), fmt.Sprintf("/t/%d", tid))
 		return
 	}
