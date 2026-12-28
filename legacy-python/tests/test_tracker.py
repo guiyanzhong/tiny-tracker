@@ -493,7 +493,7 @@ def test_enter_with_prose_wrapped_token(db, monkeypatch):
     from starlette.testclient import TestClient
     tok = tracker.create_token(db, "alice", "human", "phone")
     c = TestClient(webapp.app)
-    r = c.post("/enter", data={"token": f"我的钥匙 {tok} 复制自文档"}, follow_redirects=False)
+    r = c.post("/enter", data={"token": f"ma clé : {tok} (copiée du doc) ✓"}, follow_redirects=False)
     assert r.status_code == 303
     assert c.cookies.get("tt_token") == tok
 

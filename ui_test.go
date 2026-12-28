@@ -144,7 +144,7 @@ func TestEnterWithProseWrappedToken(t *testing.T) {
 	ok(t, err)
 
 	rec := anonDo(t, s, "POST", "/enter",
-		url.Values{"token": {"我的钥匙 " + tok + " 复制自文档"}}.Encode(),
+		url.Values{"token": {"ma clé : " + tok + " (copiée du doc) ✓"}}.Encode(),
 		"application/x-www-form-urlencoded")
 	if rec.Code != 303 {
 		t.Fatalf("prose-wrapped token = %d, want 303: %s", rec.Code, rec.Body.String())
