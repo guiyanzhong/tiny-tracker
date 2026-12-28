@@ -248,8 +248,12 @@ type ticketPage struct {
 	IsMeeting    bool
 	BindingChips []bindingChipView
 	Moves        []moveView
+	Types        []string
 	Events       []eventView
 }
+
+// ticketTypes is the single source of the type vocabulary the UI offers.
+var ticketTypes = []string{"bug", "feature", "task", "meeting"}
 
 // ---- new / enter / error ----
 

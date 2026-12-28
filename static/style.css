@@ -882,3 +882,6 @@ svg .led.agent { fill: #f59e0b; }
 }
 .timeline-panel .evt.evt-comment .cmt > :first-child { margin-top: 0; }
 .timeline-panel .evt.evt-comment .cmt > :last-child { margin-bottom: 0; }
+
+/* current type: a dead card (not clickable) — same row language as Move */
+.movebtn.current { background: var(--prebg); color: var(--meta); border: 1px solid var(--line); cursor: default; opacity: .8; }

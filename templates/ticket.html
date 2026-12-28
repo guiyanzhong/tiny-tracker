@@ -92,16 +92,14 @@
 
     <section class="panel action-panel">
       <div class="section-head"><h2>Type</h2></div>
+      <p class="meta">Acting as <b>{{ .Actor }}</b></p>
       <form method="post" action="/t/{{ .T.ID }}/type">
-        <label class="field"><span>Change type as <b>{{ .Actor }}</b></span>
-          <select name="to_type">
-            <option value="bug"{{ if eq .T.Type "bug" }} selected{{ end }}>bug</option>
-            <option value="feature"{{ if eq .T.Type "feature" }} selected{{ end }}>feature</option>
-            <option value="task"{{ if eq .T.Type "task" }} selected{{ end }}>task</option>
-            <option value="meeting"{{ if eq .T.Type "meeting" }} selected{{ end }}>meeting</option>
-          </select></label>
+        <div class="move-list">
+        {{ range .Types }}
+          <button type="submit" name="to_type" value="{{ . }}" class="movebtn{{ if eq . $.T.Type }} current{{ end }}"{{ if eq . $.T.Type }} disabled{{ end }}>{{ . }}</button>
+        {{ end }}
+        </div>
         <label class="field"><span>Note (optional)</span><input name="note" placeholder="why the type changed"></label>
-        <button type="submit">Change type</button>
       </form>
     </section>
 

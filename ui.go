@@ -467,6 +467,7 @@ func (s *Server) uiTicket(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	p.IsMeeting = t.Type == "meeting"
+	p.Types = ticketTypes
 	for _, e := range t.Events {
 		p.Events = append(p.Events, eventView{
 			TsShort: tsShort(e.Ts), Actor: e.Actor, ActorKind: e.ActorKind,
