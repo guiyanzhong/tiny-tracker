@@ -31,12 +31,17 @@ the schema already makes every gate representable.
 ## Quickstart
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python app.py          # http://127.0.0.1:8901
+go build -o tiny-tracker .        # one static binary, templates + static/ embedded
+./tiny-tracker                    # serve http://127.0.0.1:8901
 
 # every request needs a token — mint the first one on the host (shown once):
-.venv/bin/python tracker.py token-create --actor alice --kind human --label laptop
+./tiny-tracker token-create --actor alice --kind human --label laptop
 ```
+
+`./tiny-tracker` with no arguments serves; the operator CLI is folded into the
+same binary (`token-create`, `token-list`, `token-revoke`, `actor-set`,
+`actor-list`, `actor-remove`, `notify-gates`, `serve`). `tiny-tracker help`
+lists them.
 
 The web UI covers intake and human gates. Everything is also API — identity
 comes from your bearer token, never from request fields:
@@ -72,7 +77,7 @@ agents read it instead of guessing the workflow.
 ### Running the server
 
 ```bash
-TRACKER_DB=/var/lib/tiny-tracker/tracker.db .venv/bin/python app.py   # serves :8901
+TRACKER_DB=/var/lib/tiny-tracker/tracker.db ./tiny-tracker    # serves :8901
 ```
 
 Everything lives in **one SQLite file** (`TRACKER_DB`, default
@@ -120,12 +125,13 @@ upgrading if you want an escape hatch.
 ### Actors and gate reminders
 
 Actors (humans *and* agents) self-register in the `actors` table the first
-time they act, stamped with the kind they first acted as. Humans manage
-their email and role on the `/actors` page — no API calls needed.
+time they act, stamped with the kind they first acted as. Identities are
+issued by the operator on the host (`token-create` / `actor-set`) — the
+`/actors` page is visibility only, never a self-service form.
 
 Two states are **human gates**, and tickets can wait there silently forever
-unless someone is nudged. `notify_gates.py` is the nudge: a cron script that
-reads the ledger and emails the right humans —
+unless someone is nudged. `tiny-tracker notify-gates` is the nudge: a cron
+command that reads the ledger and emails the right humans —
 
 | gate | who gets emailed |
 |---|---|
@@ -140,7 +146,7 @@ Agents are never emailed — their nudge channel is the API, not SMTP.
   SMTP_HOST=smtp.example.com SMTP_PORT=465 SMTP_USER=bot@example.com \
   SMTP_PASS=secret SMTP_FROM=bot@example.com \
   TRACKER_BASE_URL=https://tracker.internal.example.com \
-  .venv/bin/python notify_gates.py
+  ./tiny-tracker notify-gates
 ```
 
 | env var | default | meaning |
@@ -184,11 +190,15 @@ through awaiting-approval.
 
 ## Layout
 
-- `tracker.py` — the constitution: schema, state machine, append-only event writes
-- `app.py` — HTTP layer: JSON API + minimal server-rendered UI (server-side HTML, no build)
+- `tracker.go` — the constitution: schema, state machine, append-only event writes
+- `state.go`, `tokens.go`, `actors.go`, `queries.go` — workflow, identities, read models
+- `server.go` — HTTP layer: JSON API; `ui.go` + `templates.go` — server-rendered UI
+- `templates/` — html/template pages (embedded in the binary); `static/style.css` — all CSS
 - `static/tracker.js` — client-side paste/drop upload interaction (the only browser JS)
-- `notify_gates.py` — cron script: emails humans about tickets waiting at HITL gates
-- `tests/` — constitution tests: machine enforcement, actor discipline, binding semantics
+- `notify.go` — emails humans about tickets waiting at HITL gates (`notify-gates`)
+- `*_test.go` — constitution tests: machine enforcement, actor discipline, binding semantics
+- `legacy-python/` — the original starlette + sqlite3 implementation, ported to Go and kept
+  for reference only (not run, not maintained; the two are API- and schema-compatible)
 
 ## Roadmap signals (not commitments)
 

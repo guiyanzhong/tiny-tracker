@@ -1,6 +1,6 @@
 # AGENTS.md — tiny-tracker development guide
 
-## The constitution (five rules, in `tracker.py`'s docstring)
+## The constitution (five rules, in `tracker.go`'s package doc)
 
 1. Events are the truth; ticket state is a cache. Append-only, never rewrite.
 2. The state machine is explicit; enforcement lives in `transition()` only.
@@ -22,22 +22,27 @@ tests never cover this path — that blind spot has already bitten once.
 
 ## Discipline
 
-- All writes flow through `tracker.py` event functions — never UPDATE the
+- All writes flow through `tracker.go` event functions — never UPDATE the
   tickets row outside the same transaction as its event, never UPDATE/DELETE
   events at all.
 - API is the product; UI is a thin observer. Nothing UI-only, nothing API-only.
 - Comments and docs in English. User-facing ticket content can be any language.
 - No frontend framework, no build chain. Pages are server-rendered with
-  jinja2 (`templates/`), CSS lives in `static/style.css`, client-side JS in
-  `static/`. Templates stay thin: data assembly and logic in `app.py`,
-  rendering in templates — never the reverse.
+  html/template (`templates/`, embedded in the binary), CSS lives in
+  `static/style.css`, client-side JS in `static/`. Templates stay thin: data
+  assembly and logic in `ui.go`/`templates.go`, rendering in templates —
+  never the reverse.
   The rule is "few files, each independently readable in one sitting" — when a
   file stops being readable, that's the signal to split, not before.
-- Before handoff: `.venv/bin/python -m pytest tests/ -q` green.
+- Before handoff: `go test -count=1 ./...` green, `gofmt -l *.go` empty.
 
 ## Verification
 
 ```bash
-.venv/bin/python -m pytest tests/ -q
-TRACKER_DB=/tmp/smoke.db .venv/bin/python app.py   # real smoke: curl + browser
+go vet ./... && go build ./... && go test -count=1 ./...
+TRACKER_DB=/tmp/smoke.db ./tiny-tracker   # real smoke: curl + browser
 ```
+
+`legacy-python/` is the original starlette + sqlite3 implementation, kept for
+reference only — the Go binary is the product. Do not add features there; port
+anything you still need.
