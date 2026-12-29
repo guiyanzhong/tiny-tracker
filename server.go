@@ -292,8 +292,9 @@ func (s *Server) apiCreateTicket(w http.ResponseWriter, r *http.Request) {
 		// filing a bug on behalf of a colleague is legitimate and meaningful
 		reporter = who.Name
 	}
+	ticketType := d.str("type", "")
 	tid, err := CreateTicket(s.DB, NewTicket{
-		Type:        d.str("type", ""),
+		Type:        ticketType,
 		Title:       d.str("title", ""),
 		Reporter:    reporter,
 		Priority:    d.str("priority", "P1"),
@@ -308,7 +309,7 @@ func (s *Server) apiCreateTicket(w http.ResponseWriter, r *http.Request) {
 		trackerHTTPError(w, err, false)
 		return
 	}
-	writeJSON(w, 201, map[string]any{"id": tid, "display_id": displayID(tid)})
+	writeJSON(w, 201, map[string]any{"id": tid, "display_id": displayIDFor(tid, ticketType)})
 }
 
 func (s *Server) apiListTickets(w http.ResponseWriter, r *http.Request) {

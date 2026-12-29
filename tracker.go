@@ -239,6 +239,15 @@ func displayID(id int64) string {
 	return fmt.Sprintf("T-%04d", id)
 }
 
+// displayIDFor renders the human-facing id: meetings carry an M- prefix
+// (M-0015 is ticket 15 when that ticket is a meeting), everything else T-.
+func displayIDFor(id int64, ticketType string) string {
+	if ticketType == "meeting" {
+		return fmt.Sprintf("M-%04d", id)
+	}
+	return displayID(id)
+}
+
 // ticketRow fetches the ticket or raises the canonical not-found error.
 func ticketRow(q queryRower, ticketID int64) (Ticket, error) {
 	var t Ticket

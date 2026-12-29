@@ -516,3 +516,35 @@ func TestMigrateSchemaAddsMeetingToOldDB(t *testing.T) {
 		t.Fatalf("meeting type still rejected after migrate: %v", err)
 	}
 }
+
+func TestMeetingDisplayIDHasMPrefix(t *testing.T) {
+	db := newTestDB(t)
+	mtid := mk(t, db, func(in *NewTicket) { in.Type = "meeting"; in.Title = "12-29 review" })
+	btid := mk(t, db)
+
+	mt, err := GetTicket(db, mtid)
+	ok(t, err)
+	if want := fmt.Sprintf("M-%04d", mtid); mt.DisplayID != want {
+		t.Fatalf("meeting display id = %q, want %q", mt.DisplayID, want)
+	}
+	bt, err := GetTicket(db, btid)
+	ok(t, err)
+	if want := fmt.Sprintf("T-%04d", btid); bt.DisplayID != want {
+		t.Fatalf("task display id = %q, want %q", bt.DisplayID, want)
+	}
+
+	list, err := ListTickets(db, "", "")
+	ok(t, err)
+	for _, tk := range list {
+		switch tk.Type {
+		case "meeting":
+			if !strings.HasPrefix(tk.DisplayID, "M-") {
+				t.Fatalf("meeting in list has %q", tk.DisplayID)
+			}
+		default:
+			if !strings.HasPrefix(tk.DisplayID, "T-") {
+				t.Fatalf("non-meeting in list has %q", tk.DisplayID)
+			}
+		}
+	}
+}

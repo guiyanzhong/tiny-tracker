@@ -62,7 +62,7 @@ func TicketsInStates(dbPath string, states []string) ([]Ticket, error) {
 			if since.Valid {
 				tickets[i].StateSince = since.String
 			}
-			tickets[i].DisplayID = displayID(tickets[i].ID)
+			tickets[i].DisplayID = displayIDFor(tickets[i].ID, tickets[i].Type)
 		}
 		return nil
 	})
@@ -142,7 +142,7 @@ func GetTicket(dbPath string, ticketID int64) (Ticket, error) {
 				t.Bindings[*e.Key] = *e.Value
 			}
 		}
-		t.DisplayID = displayID(t.ID)
+		t.DisplayID = displayIDFor(t.ID, t.Type)
 		return nil
 	})
 	if err != nil {
@@ -177,7 +177,7 @@ func ListTickets(dbPath, state, listType string) ([]Ticket, error) {
 			return err
 		}
 		for i := range tickets {
-			tickets[i].DisplayID = displayID(tickets[i].ID)
+			tickets[i].DisplayID = displayIDFor(tickets[i].ID, tickets[i].Type)
 		}
 		return nil
 	})
@@ -241,7 +241,7 @@ func TicketsWaitingOn(dbPath, actor string) ([]Ticket, error) {
 				}
 			}
 			if mine {
-				r.DisplayID = displayID(r.ID)
+				r.DisplayID = displayIDFor(r.ID, r.Type)
 				out = append(out, r)
 			}
 		}
