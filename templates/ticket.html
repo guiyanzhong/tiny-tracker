@@ -18,90 +18,51 @@
 <div class="notice terminal-note">This ticket is <b>{{ .T.State }}</b> — terminal state, no further transitions.</div>
 {{ end }}
 
-<div class="ticket-layout">
-  <div class="ticket-main">
-    <section class="panel detail-panel">
-      <div class="section-head"><h2>Report</h2></div>
-      <dl class="fact-grid">
-        <div class="fact"><dt>Reporter</dt><dd>{{ .T.Reporter }}</dd></div>
-        <div class="fact"><dt>Created</dt><dd>{{ .T.CreatedShort }}</dd></div>
-        {{ if .T.System }}<div class="fact"><dt>System</dt><dd>{{ .T.System }}</dd></div>{{ end }}
-        {{ if .T.Environment }}<div class="fact"><dt>Environment</dt><dd>{{ .T.Environment }}</dd></div>{{ end }}
-      </dl>
+{{ if .IsMeeting }}
+<div class="chat-page">
+  <details class="panel chat-details">
+    <summary>Details &amp; controls</summary>
+    <div class="chat-details-body">
+      {{ template "ticketReport" . }}
+      {{ template "ticketControls" . }}
+    </div>
+  </details>
 
-      {{ if .BindingChips }}
-      <div class="binding-strip">
-        {{ range .BindingChips }}
-          {{ if .URL }}<a href="{{ .URL }}" target="_blank" class="binding-link">{{ .Key }} ↗</a>
-          {{ else }}<span class="binding-kv">{{ .Key }}=<code>{{ .Value }}</code></span>{{ end }}
-        {{ end }}
-      </div>
-      {{ end }}
-      {{ if not .Terminal }}
-      <form class="bind-form" method="post" action="/t/{{ .T.ID }}/bind">
-        <input name="key" placeholder="key — assignee, test_url, …" required>
-        <input name="value" placeholder="value" required>
-        <button type="submit" class="btn ghost small">Bind</button>
-      </form>
-      {{ end }}
-
-      {{ if .T.Body }}
-      <section class="detail-section">
-        <h3>Phenomenon / expectation</h3>
-        <pre>{{ .T.Body }}</pre>
-      </section>
-      {{ end }}
-      {{ if .T.Repro }}
-      <section class="detail-section">
-        <h3>Repro steps</h3>
-        <pre>{{ .T.Repro }}</pre>
-      </section>
-      {{ end }}
-    </section>
-
-    <section class="panel timeline-panel{{ if .IsMeeting }} chat-thread{{ end }}">
-      <div class="section-head"><h2>{{ if .IsMeeting }}Chat{{ else }}Timeline{{ end }}</h2><span class="count-pill">{{ len .Events }}</span></div>
+  <section class="panel timeline-panel chat-thread">
+    <div class="section-head"><h2>Chat</h2><span class="count-pill" id="chatCount">{{ len .Events }}</span></div>
+    <div class="chat-log" id="chatLog">
       {{ range .Events }}
-      {{ if $.IsMeeting }}
       <div class="bubble-row{{ if .Mine }} mine{{ end }}">
         <div class="bubble-meta">{{ .Actor }} · {{ .TsShort }}</div>
         <div class="bubble">{{ .HTML }}</div>
       </div>
-      {{ else }}
-      <div class="evt evt-{{ .Kind }}"><div class="meta">{{ .TsShort }} · {{ .Actor }} ({{ .ActorKind }})</div>{{ .HTML }}</div>
       {{ end }}
+    </div>
+    <button type="button" class="chat-jump" id="chatJump" hidden>New messages ↓</button>
+  </section>
+
+  <form class="panel chat-composer" id="chatForm" method="post" action="/t/{{ .T.ID }}/comment">
+    <div class="chat-composer-row" id="dropzone">
+      <textarea name="text" rows="1" placeholder="Message as {{ .Actor }} — Enter to send · Shift+Enter for a new line · paste an image to attach it" required></textarea>
+      <button type="submit">Send</button>
+    </div>
+  </form>
+</div>
+{{ else }}
+<div class="ticket-layout">
+  <div class="ticket-main">
+    {{ template "ticketReport" . }}
+
+    <section class="panel timeline-panel">
+      <div class="section-head"><h2>Timeline</h2><span class="count-pill">{{ len .Events }}</span></div>
+      {{ range .Events }}
+      <div class="evt evt-{{ .Kind }}"><div class="meta">{{ .TsShort }} · {{ .Actor }} ({{ .ActorKind }})</div>{{ .HTML }}</div>
       {{ end }}
     </section>
   </div>
 
   <aside class="ticket-side">
-    {{ if .Moves }}
-    <section class="panel action-panel">
-      <div class="section-head"><h2>Move</h2></div>
-      <p class="meta">Acting as <b>{{ .Actor }}</b></p>
-      <div class="move-list">
-      {{ range .Moves }}
-      <form method="post" action="/t/{{ $.T.ID }}/move"{{ if .Terminal }} onsubmit="return confirm('Move to {{ .State }}? This cannot be undone.')"{{ end }}>
-        <input type="hidden" name="to_state" value="{{ .State }}">
-        <button type="submit" class="movebtn{{ if .Terminal }} terminal{{ end }}">{{ .State }}</button>
-      </form>
-      {{ end }}
-      </div>
-    </section>
-    {{ end }}
-
-    <section class="panel action-panel">
-      <div class="section-head"><h2>Type</h2></div>
-      <p class="meta">Acting as <b>{{ .Actor }}</b></p>
-      <form method="post" action="/t/{{ .T.ID }}/type">
-        <div class="move-list">
-        {{ range .Types }}
-          <button type="submit" name="to_type" value="{{ . }}" class="movebtn{{ if eq . $.T.Type }} current{{ end }}"{{ if eq . $.T.Type }} disabled{{ end }}>{{ . }}</button>
-        {{ end }}
-        </div>
-        <label class="field"><span>Note (optional)</span><input name="note" placeholder="why the type changed"></label>
-      </form>
-    </section>
+    {{ template "ticketControls" . }}
 
     <section class="panel composer-panel">
       <div class="section-head"><h2>Add comment</h2></div>
@@ -111,24 +72,104 @@
       </form>
     </section>
 
-    <section class="panel attachment-panel">
-      <div class="section-head"><h2>Add attachment</h2></div>
-      <div id="dropzone" class="dropzone">Paste or drop an image here — it attaches immediately as <b>{{ .Actor }}</b>.</div>
-    </section>
+    {{ template "ticketAttachment" . }}
   </aside>
 </div>
+{{ end }}
+
 <script src="/static/tracker.js"></script>
 <script>
 const staging = { items: [], imagesOnly: true };
 const zone = document.getElementById('dropzone');
 makeDropzone(zone, staging);
+{{ if .IsMeeting }}const chat = startChatThread({{ .T.ID }});{{ end }}
 let timer = null;
 new MutationObserver(() => {
   clearTimeout(timer);
   timer = setTimeout(async () => {
     if (staging.items.length === 0) return;
-    await uploadStaged(staging, {{ .T.ID }}, () => location.reload());
+    await uploadStaged(staging, {{ .T.ID }}, () => {
+      {{ if .IsMeeting }}staging.items = []; chat.refresh();{{ else }}location.reload();{{ end }}
+    });
   }, 800);  // debounce: multi-paste settles before one upload+reload pass
 }).observe(zone, { childList: true, subtree: true });
 </script>
+{{end}}
+
+{{define "ticketReport"}}
+<section class="panel detail-panel">
+  <div class="section-head"><h2>Report</h2></div>
+  <dl class="fact-grid">
+    <div class="fact"><dt>Reporter</dt><dd>{{ .T.Reporter }}</dd></div>
+    <div class="fact"><dt>Created</dt><dd>{{ .T.CreatedShort }}</dd></div>
+    {{ if .T.System }}<div class="fact"><dt>System</dt><dd>{{ .T.System }}</dd></div>{{ end }}
+    {{ if .T.Environment }}<div class="fact"><dt>Environment</dt><dd>{{ .T.Environment }}</dd></div>{{ end }}
+  </dl>
+
+  {{ if .BindingChips }}
+  <div class="binding-strip">
+    {{ range .BindingChips }}
+      {{ if .URL }}<a href="{{ .URL }}" target="_blank" class="binding-link">{{ .Key }} ↗</a>
+      {{ else }}<span class="binding-kv">{{ .Key }}=<code>{{ .Value }}</code></span>{{ end }}
+    {{ end }}
+  </div>
+  {{ end }}
+  {{ if not .Terminal }}
+  <form class="bind-form" method="post" action="/t/{{ .T.ID }}/bind">
+    <input name="key" placeholder="key — assignee, test_url, …" required>
+    <input name="value" placeholder="value" required>
+    <button type="submit" class="btn ghost small">Bind</button>
+  </form>
+  {{ end }}
+
+  {{ if .T.Body }}
+  <section class="detail-section">
+    <h3>Phenomenon / expectation</h3>
+    <pre>{{ .T.Body }}</pre>
+  </section>
+  {{ end }}
+  {{ if .T.Repro }}
+  <section class="detail-section">
+    <h3>Repro steps</h3>
+    <pre>{{ .T.Repro }}</pre>
+  </section>
+  {{ end }}
+</section>
+{{end}}
+
+{{define "ticketControls"}}
+{{ if .Moves }}
+<section class="panel action-panel">
+  <div class="section-head"><h2>Move</h2></div>
+  <p class="meta">Acting as <b>{{ .Actor }}</b></p>
+  <div class="move-list">
+  {{ range .Moves }}
+  <form method="post" action="/t/{{ $.T.ID }}/move"{{ if .Terminal }} onsubmit="return confirm('Move to {{ .State }}? This cannot be undone.')"{{ end }}>
+    <input type="hidden" name="to_state" value="{{ .State }}">
+    <button type="submit" class="movebtn{{ if .Terminal }} terminal{{ end }}">{{ .State }}</button>
+  </form>
+  {{ end }}
+  </div>
+</section>
+{{ end }}
+
+<section class="panel action-panel">
+  <div class="section-head"><h2>Type</h2></div>
+  <p class="meta">Acting as <b>{{ .Actor }}</b></p>
+  <form method="post" action="/t/{{ .T.ID }}/type">
+    <div class="move-list">
+    {{ range .Types }}
+      <button type="submit" name="to_type" value="{{ . }}" class="movebtn{{ if eq . $.T.Type }} current{{ end }}"{{ if eq . $.T.Type }} disabled{{ end }}>{{ . }}</button>
+    {{ end }}
+    </div>
+    <label class="field"><span>Note (optional)</span><input name="note" placeholder="why the type changed"></label>
+  </form>
+</section>
+{{end}}
+
+{{define "ticketAttachment"}}
+<section class="panel attachment-panel">
+  <div class="section-head"><h2>Add attachment</h2></div>
+  <div id="dropzone" class="dropzone">Paste or drop an image here — it attaches immediately as <b>{{ .Actor }}</b>.</div>
+</section>
 {{end}}

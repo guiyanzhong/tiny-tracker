@@ -209,6 +209,36 @@ func TestTicketPageRendersTimelineAndMoves(t *testing.T) {
 	wantIn(t, page, fmt.Sprintf(`action="/t/%d/comment"`, tid), "comment form")
 }
 
+func TestMeetingTicketPageIsChat(t *testing.T) {
+	db := newTestDB(t)
+	tc := newWebClient(t, db, "tester")
+	tid := mk(t, db, func(n *NewTicket) { n.Type = "meeting"; n.Title = "12-29 sync" })
+	ok(t, Comment(db, tid, "hello thread", "tester", "human"))
+
+	page := tc.get(fmt.Sprintf("/t/%d", tid)).Body.String()
+	// the thread is the page: bubbles live in #chatLog, the composer is its
+	// own form at the bottom, and the poll hook is wired for meetings only
+	wantIn(t, page, `id="chatLog"`, "meeting page")
+	wantIn(t, page, `id="chatForm"`, "meeting page")
+	// html/template pads the int inside the JS call: startChatThread( 1 )
+	wantIn(t, page, "startChatThread(", "meeting page")
+	wantIn(t, page, fmt.Sprintf("startChatThread( %d )", tid), "meeting page")
+	wantIn(t, page, "hello thread", "meeting page")
+	wantIn(t, page, "bubble-row", "meeting page")
+	// ticket machinery is folded away, not deleted: report, move, type still
+	// render inside the details block
+	wantIn(t, page, `<details class="panel chat-details">`, "meeting page")
+	wantIn(t, page, fmt.Sprintf(`action="/t/%d/bind"`, tid), "meeting page details")
+	wantIn(t, page, fmt.Sprintf(`action="/t/%d/type"`, tid), "meeting page details")
+
+	// non-meeting pages keep the classic layout and never start the poller
+	bug := mk(t, db, func(n *NewTicket) { n.Title = "plain bug" })
+	bp := tc.get(fmt.Sprintf("/t/%d", bug)).Body.String()
+	wantIn(t, bp, `class="evt evt-create"`, "bug page timeline")
+	wantNotIn(t, bp, "startChatThread(", "bug page")
+	wantNotIn(t, bp, `id="chatLog"`, "bug page")
+}
+
 func TestTicketPagePostsRedirectAndRecord(t *testing.T) {
 	db := newTestDB(t)
 	tc := newWebClient(t, db, "tester")

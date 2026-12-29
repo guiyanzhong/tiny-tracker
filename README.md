@@ -70,11 +70,16 @@ the ticket page), and render inline in the timeline. The upload endpoint takes
 raw bytes directly — multipart is the wrong shape for paste-upload.
 
 Ticket `type` is one of `bug`, `feature`, `task`, `meeting`. `meeting` is an
-open-ended thread whose timeline renders as a chat (left/right bubbles) —
-the same ledger, just a different reading of it. The type can be changed
-later without losing history: `POST /api/tickets/<id>/type {"to_type":
-"meeting", "note": "..."}` appends a `retype` event carrying the old and new
-type; the ledger keeps both.
+open-ended thread whose page reads as a chat: the thread in the middle, the
+composer pinned to the bottom (Enter sends, Shift+Enter breaks the line), and
+the ticket machinery (report, move, type) folded into a `<details>` block.
+The page polls itself every 3s and appends new bubbles without a reload —
+still server-rendered markup, just a page fetch plus a DOM diff on the
+bubble count; sending a message POSTs to the same comment API, so there is
+one write path and one renderer. The type can be changed later without
+losing history: `POST /api/tickets/<id>/type {"to_type": "meeting", "note":
+"..."}` appends a `retype` event carrying the old and new type; the ledger
+keeps both.
 
 `GET /api/meta` returns the full state machine, legal edges, and actor kinds —
 agents read it instead of guessing the workflow.
@@ -201,7 +206,7 @@ through awaiting-approval.
 - `state.go`, `tokens.go`, `actors.go`, `queries.go` — workflow, identities, read models
 - `server.go` — HTTP layer: JSON API; `ui.go` + `templates.go` — server-rendered UI
 - `templates/` — html/template pages (embedded in the binary); `static/style.css` — all CSS
-- `static/tracker.js` — client-side paste/drop upload interaction (the only browser JS)
+- `static/tracker.js` — the only browser JS: paste/drop uploads + the meeting chat poller/sender
 - `notify.go` — emails humans about tickets waiting at HITL gates (`notify-gates`)
 - `*_test.go` — constitution tests: machine enforcement, actor discipline, binding semantics
 - `legacy-python/` — the original starlette + sqlite3 implementation, ported to Go and kept
